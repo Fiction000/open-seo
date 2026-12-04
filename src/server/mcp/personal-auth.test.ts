@@ -34,6 +34,15 @@ const validConfig = {
   ]),
 };
 
+const projectList = (count: number) =>
+  JSON.stringify(
+    Array.from(
+      { length: count },
+      (_, i) =>
+        `123e4567-e89b-42d3-a456-4266141740${String(i).padStart(2, "0")}`,
+    ),
+  );
+
 describe("personal automation auth boundary", () => {
   it("selects only tokens matching a valid enabled, non-colliding personal config", () => {
     const req = (claims: Record<string, unknown>) =>
@@ -45,14 +54,6 @@ describe("personal automation auth boundary", () => {
       common_name: validConfig.MCP_PERSONAL_CLIENT_ID,
     });
     expect(isPersonalAutomationCandidate(personal, validConfig)).toBe(true);
-    const projectList = (count: number) =>
-      JSON.stringify(
-        Array.from(
-          { length: count },
-          (_, i) =>
-            `123e4567-e89b-42d3-a456-4266141740${String(i).padStart(2, "0")}`,
-        ),
-      );
     for (const count of [1, 3, 10])
       expect(
         isPersonalAutomationCandidate(personal, {
