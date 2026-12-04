@@ -14,7 +14,7 @@ export type PersonalAutomationPrincipal = {
   kind: "personal-automation";
   service: "openseo-personal-automation";
   commonName: string;
-  projectIds: readonly [string, string];
+  projectIds: readonly string[];
 };
 
 export type GrowthAutomationPrincipal = {
@@ -96,7 +96,7 @@ const principalSchema = z.discriminatedUnion("kind", [
     kind: z.literal("personal-automation"),
     service: z.literal("openseo-personal-automation"),
     commonName: z.string().min(1),
-    projectIds: z.tuple([z.string().uuid(), z.string().uuid()]).readonly(),
+    projectIds: z.array(z.string().uuid()).min(1).max(10).readonly(),
   }),
   z.object({
     kind: z.literal("growth-automation"),
