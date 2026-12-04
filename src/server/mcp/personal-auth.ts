@@ -43,10 +43,7 @@ type PersonalAutomationIdentity = {
 };
 
 const jwksByDomain = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
-const configuredProjectIdsSchema = z.tuple([
-  z.string().uuid(),
-  z.string().uuid(),
-]);
+const configuredProjectIdsSchema = z.array(z.string().uuid()).min(1).max(10);
 const stringValue = (value: unknown) =>
   typeof value === "string" ? value.trim() : "";
 
@@ -74,7 +71,7 @@ function personalConfig(env: PersonalAutomationEnv) {
     !client ||
     !org ||
     !projects ||
-    new Set(projects).size !== 2 ||
+    new Set(projects).size !== projects.length ||
     org !== SHARED_WORKSPACE_ORGANIZATION_ID ||
     aud === env.POLICY_AUD ||
     aud === env.MCP_GATEWAY_AUD ||

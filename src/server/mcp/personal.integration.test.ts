@@ -199,7 +199,7 @@ async function result(response: Response) {
 }
 
 describe("personal MCP HTTP and SQLite acceptance", () => {
-  it("initializes, registers exactly four tools, and exposes only the configured two projects", async () => {
+  it("initializes, registers exactly four tools, and exposes only the configured projects", async () => {
     expect(
       (
         await request("initialize", {
