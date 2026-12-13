@@ -2,7 +2,7 @@
 
 ## 起動条件
 
-`Fiction000/open-seo` の main push に対する既存 `CI` が成功すると、`Selfhost production` が起動する。`ci` と `docker-build` の成功を対象 SHA で再確認し、selfhost 用テスト、ビルド、オフライン dry-run が通ってから deploy job に進む。
+`Fiction000/open-seo` の main push に対する既存 `CI` が成功すると、`Selfhost production` が起動する。`checks`、`test (1/2)`、`test (2/2)`、`build`、`website`、`docker-build`、`standalone-image` の全ジョブ成功を対象 SHA で再確認し、selfhost 用テスト、ビルド、オフライン dry-run が通ってから deploy job に進む。
 
 PR イベントでは資格情報なしの checks だけを実行する。`workflow_dispatch` は main だけで利用でき、同じ SHA の成功済み push CI が必要。checkout は SHA に固定し、更新操作ごとに現在の `origin/main` と照合する。
 

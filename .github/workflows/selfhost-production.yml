@@ -53,8 +53,13 @@ jobs:
           test -n "$run_id"
           gh api --paginate "repos/$GH_REPO/actions/runs/$run_id/jobs?per_page=100" \
             --jq '.jobs[] | [.name, .conclusion] | @tsv' > "$RUNNER_TEMP/passed-jobs.tsv"
-          grep -qx $'ci\tsuccess' "$RUNNER_TEMP/passed-jobs.tsv"
+          grep -qx $'checks\tsuccess' "$RUNNER_TEMP/passed-jobs.tsv"
+          grep -qx $'test (1/2)\tsuccess' "$RUNNER_TEMP/passed-jobs.tsv"
+          grep -qx $'test (2/2)\tsuccess' "$RUNNER_TEMP/passed-jobs.tsv"
+          grep -qx $'build\tsuccess' "$RUNNER_TEMP/passed-jobs.tsv"
+          grep -qx $'website\tsuccess' "$RUNNER_TEMP/passed-jobs.tsv"
           grep -qx $'docker-build\tsuccess' "$RUNNER_TEMP/passed-jobs.tsv"
+          grep -qx $'standalone-image\tsuccess' "$RUNNER_TEMP/passed-jobs.tsv"
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:

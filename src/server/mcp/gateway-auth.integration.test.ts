@@ -20,6 +20,7 @@ vi.mock("cloudflare:workers", () => ({ env: {}, waitUntil: vi.fn() }));
 vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: vi.fn(async () => undefined),
   isHostedServerAuthMode: vi.fn(async () => false),
+  usesBetterAuthServer: vi.fn(async () => false),
 }));
 vi.mock("@/server/mcp/instrumentation", () => ({
   instrumentMcpToolHandler: (

@@ -1,4 +1,3 @@
-import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { AppError } from "@/server/lib/errors";
 import { buildBillingCustomer, type ToolContext } from "@/server/mcp/context";
@@ -26,29 +25,30 @@ async function requireProjectAccess(
   // returned auth is rebound to the project's org + the member's role there,
   // so billing and every downstream org read follow the project.
   if (auth.orgScope === "user") {
+    const { AuthRepository } =
+      await import("@/server/auth/repositories/AuthRepository");
     const organizationId =
       await ProjectService.getProjectOrganizationId(projectId);
     const membership = organizationId
       ? await AuthRepository.getMembership(auth.userId, organizationId)
       : null;
-    const project =
+    const projectAuth =
       organizationId && membership
-        ? await ProjectService.getProjectForOrganization(
+        ? {
+            ...auth,
             organizationId,
-            projectId,
-          )
+            role: membership.role,
+          }
         : null;
+    const project = projectAuth
+      ? await ProjectService.getAccessibleProject(projectAuth, projectId)
+      : null;
     // One FORBIDDEN for both unknown project and non-membership, so probing
     // with foreign project ids can't distinguish "exists" from "no access".
-    if (!organizationId || !project || !membership) {
+    if (!projectAuth || !project) {
       throw new AppError("FORBIDDEN");
     }
 
-    const projectAuth = {
-      ...auth,
-      organizationId,
-      role: membership.role,
-    };
     // instrumentMcpToolHandler wraps outside this gate and reads
     // toolContext.auth after the handler returns, so the usage event and the
     // activation milestone credit the project's org, not the fallback one.
@@ -61,15 +61,11 @@ async function requireProjectAccess(
     };
   }
 
-  // Authorize the caller-supplied projectId against the token's organization.
-  // Assert on the result instead of relying on the lookup throwing, so this
-  // stays a hard gate even if the service's error behavior ever changes.
-  const project = await ProjectService.getProjectForOrganization(
-    auth.organizationId,
-    projectId,
-  );
+  // Authorize the caller-supplied projectId against the credential's bound
+  // organization and, for a member, the projects picked for them.
+  const project = await ProjectService.getAccessibleProject(auth, projectId);
   if (!project) {
-    throw new AppError("FORBIDDEN");
+    throw new AppError("NOT_FOUND");
   }
 
   return {

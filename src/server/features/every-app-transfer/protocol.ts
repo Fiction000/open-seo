@@ -34,11 +34,14 @@ export const EXCLUDED_TABLES = new Set([
   "organization",
   "member",
   "invitation",
+  "member_projects",
+  "invitation_projects",
   "guest_accounts",
   // Hosted-only billing, sign-up analytics and account erasure.
   "billing_customer_status",
   "user_signup_campaigns",
   "account_deletion_requests",
+  "weekly_report_sends",
   "stripe_projects_grant",
   "stripe_projects_resource",
   // Made with this install's own Google client. Members connect Google again
