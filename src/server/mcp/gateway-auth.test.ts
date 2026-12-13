@@ -24,6 +24,7 @@ vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: vi.fn(async () => undefined),
   isEveryAppServerAuthMode: vi.fn(async () => false),
   isHostedServerAuthMode: vi.fn(async () => false),
+  usesBetterAuthServer: vi.fn(async () => false),
 }));
 vi.mock("@/server/mcp/instrumentation", () => ({
   instrumentMcpToolHandler: (
@@ -216,7 +217,9 @@ describe("OpenSEO machine MCP HTTP authentication", () => {
       projectBody.result.content.map((item) => item.text).join("\n"),
     ).toContain("No projects yet.");
     expect(ProjectService.listProjects).toHaveBeenCalledWith(
-      "shared-workspace",
+      expect.objectContaining({
+        organizationId: "shared-workspace",
+      }),
     );
     expect(AuthRepository.organizationExists).toHaveBeenCalledWith(
       "shared-workspace",

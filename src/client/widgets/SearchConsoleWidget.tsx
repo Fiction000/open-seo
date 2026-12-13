@@ -3,7 +3,11 @@ import { z } from "zod";
 import { SearchConsoleConnection } from "./SearchConsoleConnection";
 import { SearchConsoleTable } from "./SearchConsoleTable";
 import { SearchConsoleDateRange } from "./SearchConsoleDateRange";
-import { ArrowLeft, MessageSquare, Save } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ChatCenteredIcon,
+  FloppyDiskIcon,
+} from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
@@ -70,8 +74,12 @@ export function SearchConsoleWidget({
   const conversation = host.conversation;
   const dimensions = data.dimensions ?? [];
   const queryIndex = dimensions.indexOf("query");
-  const view =
-    input.minPosition !== undefined
+  const isGenerativeAi =
+    data.scope === "generativeAi" || input.scope === "generativeAi";
+  const hasQueries = (!input.type || input.type === "web") && !isGenerativeAi;
+  const view = !hasQueries
+    ? View.Pages
+    : input.minPosition !== undefined
       ? View.Striking
       : dimensions[0] === "page"
         ? View.Pages
@@ -153,7 +161,9 @@ export function SearchConsoleWidget({
       <div>
         <h1 className="text-2xl font-semibold">Search Performance</h1>
         <p className="break-all text-sm text-muted-foreground">
-          {data.siteUrl} · {data.startDate} to {data.endDate}
+          {data.siteUrl}
+          {isGenerativeAi ? " · Generative AI" : ""} · {data.startDate} to{" "}
+          {data.endDate}
         </p>
       </div>
       {previous && (
@@ -167,26 +177,28 @@ export function SearchConsoleWidget({
           }}
           disabled={busy}
         >
-          <ArrowLeft />
+          <ArrowLeftIcon />
           Back to results
         </Button>
       )}
       <div className="overflow-hidden rounded-xl border border-border bg-card">
-        <div className="border-b border-border px-4 pb-3 pt-2">
-          <Tabs value={view} onValueChange={changeView}>
-            <TabsList variant="line" className="max-w-full flex-wrap">
-              <TabsTrigger value={View.Striking} disabled={busy}>
-                Striking distance
-              </TabsTrigger>
-              <TabsTrigger value={View.Queries} disabled={busy}>
-                Queries
-              </TabsTrigger>
-              <TabsTrigger value={View.Pages} disabled={busy}>
-                Pages
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
+        {hasQueries && (
+          <div className="border-b border-border px-4 pb-3 pt-2">
+            <Tabs value={view} onValueChange={changeView}>
+              <TabsList variant="line" className="max-w-full flex-wrap">
+                <TabsTrigger value={View.Striking} disabled={busy}>
+                  Striking distance
+                </TabsTrigger>
+                <TabsTrigger value={View.Queries} disabled={busy}>
+                  Queries
+                </TabsTrigger>
+                <TabsTrigger value={View.Pages} disabled={busy}>
+                  Pages
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
           <Input
             className="h-8 w-48"
@@ -204,7 +216,7 @@ export function SearchConsoleWidget({
           dimensions={dimensions}
           selected={selected}
           setSelected={setSelected}
-          drill={drill}
+          drill={hasQueries ? drill : undefined}
           busy={busy}
           selectable={Boolean(conversation)}
         />
@@ -285,7 +297,7 @@ export function SearchConsoleWidget({
             disabled={busy || keywords.length > 100}
             onClick={() => setConfirmSave(true)}
           >
-            <Save />
+            <FloppyDiskIcon />
             Save keywords
           </Button>
           {keywords.length > 100 && (
@@ -338,7 +350,7 @@ export function SearchConsoleWidget({
             )
           }
         >
-          <MessageSquare />
+          <ChatCenteredIcon />
           {conversation.clientName
             ? `Ask ${conversation.clientName} for a plan`
             : "Ask for a plan"}

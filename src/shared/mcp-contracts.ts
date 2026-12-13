@@ -56,6 +56,7 @@ export const searchConsoleSchema = z.looseObject({
   connectUrl: z.string().optional(),
   setupDocsUrl: z.string().optional(),
   siteUrl: z.string().optional(),
+  scope: z.string().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
   dimensions: z.array(z.string()).optional(),
@@ -67,7 +68,7 @@ export const searchConsoleSchema = z.looseObject({
         clicks: z.number(),
         impressions: z.number(),
         ctr: z.number(),
-        // Google omits position for discover and googleNews searches.
+        // Google omits position for discover, googleNews, and scope "generativeAi".
         position: z.number().optional(),
       }),
     )
@@ -81,12 +82,8 @@ export type SearchConsoleData = z.infer<typeof searchConsoleSchema>;
 
 export const serpItemSchema = z.looseObject({
   type: z.string().nullish(),
-  // The organic row's place in the merged list, not a Google position.
-  rank: z.number().nullable(),
-  // The best organic position any read gave this site.
-  bestPosition: z.number().nullable(),
-  // How many of the merged reads showed this row.
-  seenIn: z.number(),
+  // Google's organic position; null on SERP features.
+  position: z.number().nullable(),
   title: z.string().nullable(),
   url: z.string().nullable(),
   domain: z.string().nullable(),

@@ -6,7 +6,7 @@ import { makeToolContext, textContent } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
   fetchUserData: vi.fn(),
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
   createConfig: vi.fn(),
   addKeywords: vi.fn(),
   captureServerEvent: vi.fn(),
@@ -22,7 +22,7 @@ vi.mock("@/server/lib/dataforseo/appendix", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 vi.mock("@/server/features/rank-tracking/services/RankTrackingService", () => ({
@@ -73,7 +73,7 @@ describe("get_dataforseo_balance", () => {
 
 describe("create_gateway_rank_tracker", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue({
+    mocks.getAccessibleProject.mockResolvedValue({
       id: projectId,
       domain: "example.com",
       locationCode: 2840,

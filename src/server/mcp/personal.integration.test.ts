@@ -19,6 +19,7 @@ vi.mock("cloudflare:workers", () => ({ env: {}, waitUntil: vi.fn() }));
 vi.mock("@/server/lib/runtime-env", () => ({
   getOptionalEnvValue: vi.fn(async () => undefined),
   isHostedServerAuthMode: vi.fn(async () => false),
+  usesBetterAuthServer: vi.fn(async () => false),
 }));
 vi.mock("@/server/mcp/instrumentation", () => ({
   instrumentMcpToolHandler: (
@@ -81,6 +82,9 @@ beforeAll(async () => {
     CREATE TRIGGER no_user_write BEFORE INSERT ON user BEGIN SELECT RAISE(ABORT, 'user writes forbidden'); END;
     CREATE TRIGGER no_member_write BEFORE INSERT ON member BEGIN SELECT RAISE(ABORT, 'member writes forbidden'); END;
     CREATE TABLE report_templates (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, name TEXT NOT NULL, description TEXT NOT NULL, instructions TEXT NOT NULL, created_by TEXT NOT NULL, created_by_user_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE reports (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, title TEXT NOT NULL, summary TEXT NOT NULL, html TEXT NOT NULL, skill TEXT, template_id TEXT, created_by TEXT NOT NULL, created_by_user_id TEXT NOT NULL, size_bytes INTEGER NOT NULL, skills_outdated INTEGER, share_token TEXT, shared_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE gsc_connections (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, organization_id TEXT NOT NULL REFERENCES organization(id) ON DELETE CASCADE, site_url TEXT NOT NULL, platform TEXT, platform_handle TEXT, connected_by_user_id TEXT NOT NULL, gsc_account_id TEXT, connected_account_email TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE ga4_connections (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, organization_id TEXT NOT NULL REFERENCES organization(id) ON DELETE CASCADE, property_id TEXT NOT NULL, property_display_name TEXT NOT NULL, property_time_zone TEXT NOT NULL, property_currency_code TEXT NOT NULL, connected_by_user_id TEXT NOT NULL, ga4_account_id TEXT NOT NULL, connected_account_email TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     ${contextMigration}`);
   const pair = await generateKeyPair("RS256");
   privateKey = pair.privateKey;

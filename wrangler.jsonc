@@ -48,6 +48,11 @@
       "binding": "LOCAL_RANK_WORKFLOW",
       "class_name": "LocalRankWorkflow",
     },
+    {
+      "name": "weekly-report-workflow",
+      "binding": "WEEKLY_REPORT_WORKFLOW",
+      "class_name": "WeeklyReportWorkflow",
+    },
   ],
   // Durable Object namespaces for SAM and the retired onboarding chat. The
   // onboarding class is storage-only and returns 410; retaining this exact

@@ -94,6 +94,9 @@ vi.mock("@/server/workflows/AiVisibilityWorkflow", () => ({
 vi.mock("@/server/workflows/LocalRankWorkflow", () => ({
   LocalRankWorkflow: vi.fn(),
 }));
+vi.mock("@/server/workflows/WeeklyReportWorkflow", () => ({
+  WeeklyReportWorkflow: vi.fn(),
+}));
 vi.mock("@/server/features/onboarding/RetainedOnboardingChatAgent", () => ({
   OnboardingChatAgent: vi.fn(),
 }));
