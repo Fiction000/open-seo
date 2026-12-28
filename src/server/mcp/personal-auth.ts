@@ -16,7 +16,6 @@ export const PERSONAL_MCP_ALLOWED_TOOLS = [
   "get_project_context",
   "update_project_context",
 ] as const;
-export type PersonalMcpTool = (typeof PERSONAL_MCP_ALLOWED_TOOLS)[number];
 
 type PersonalAutomationEnv = {
   AUTH_MODE?: string;

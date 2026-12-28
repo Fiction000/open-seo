@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import worker from "@/server.ts";
+import worker, { OnboardingChatAgent } from "@/server.ts";
+import { OnboardingChatAgent as RetainedOnboardingChatAgent } from "@/server/features/onboarding/RetainedOnboardingChatAgent";
 
-vi.mock("cloudflare:workers", () => ({ env: {}, waitUntil: vi.fn() }));
+vi.mock("cloudflare:workers", () => ({
+  DurableObject: vi.fn(),
+  env: {},
+  waitUntil: vi.fn(),
+}));
 const { transportSpy, downloadSpy, assetsSpy } = vi.hoisted(() => ({
   transportSpy: vi.fn(async () => new Response("mcp", { status: 200 })),
   downloadSpy: vi.fn(async () => new Response("download", { status: 200 })),
@@ -87,9 +92,6 @@ vi.mock("@/server/workflows/LocalRankWorkflow", () => ({
 vi.mock("@/server/workflows/WeeklyReportWorkflow", () => ({
   WeeklyReportWorkflow: vi.fn(),
 }));
-vi.mock("@/server/features/onboarding/RetainedOnboardingChatAgent", () => ({
-  OnboardingChatAgent: vi.fn(),
-}));
 vi.mock("@/server/account-deletion/RetiredChatStorage", () => ({
   RetiredChatStorage: vi.fn(),
 }));
@@ -97,6 +99,10 @@ vi.mock("@/server/features/agent/AgentTurn", () => ({ AgentTurn: vi.fn() }));
 vi.mock("@/server/workflows/SearchNotificationsWorkflow", () => ({
   SearchNotificationsWorkflow: vi.fn(),
 }));
+
+it("exports the retained onboarding class from the Worker entry point", () => {
+  expect(OnboardingChatAgent).toBe(RetainedOnboardingChatAgent);
+});
 
 const ctx: ExecutionContext = {
   waitUntil() {},

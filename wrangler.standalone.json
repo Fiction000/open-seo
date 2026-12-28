@@ -46,6 +46,10 @@
         "class_name": "SamChatAgent"
       },
       {
+        "name": "ONBOARDING_CHAT",
+        "class_name": "OnboardingChatAgent"
+      },
+      {
         "name": "AUDIT_SCRATCHPAD",
         "class_name": "AuditScratchpad"
       }
@@ -66,6 +70,10 @@
     {
       "tag": "v2",
       "new_sqlite_classes": ["AgentTurn"]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": ["OnboardingChatAgent"]
     }
   ],
   "triggers": {

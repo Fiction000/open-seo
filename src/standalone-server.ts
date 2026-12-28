@@ -14,6 +14,7 @@ export {
 export {
   AgentTurn,
   LocalRankWorkflow,
+  OnboardingChatAgent,
   RankCheckWorkflow,
   SamChatAgent,
   WeeklyReportWorkflow,

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
+import standalone from "../../../../wrangler.standalone.json";
 
 vi.mock("cloudflare:workers", () => ({
   DurableObject: vi.fn(),
@@ -53,13 +54,13 @@ it("retains the legacy binding and never schedules its class deletion", () => {
   );
 });
 
-it("exports the retained class from the worker entry so the live namespace stays bound", async () => {
-  const server = readFileSync(
-    new URL("../../../server.ts", import.meta.url),
-    "utf8",
-  );
-
-  expect(server).toMatch(
-    /export \{ OnboardingChatAgent \} from "\.\/server\/features\/onboarding\/RetainedOnboardingChatAgent";/,
-  );
+it("binds the onboarding namespace in standalone with its own SQLite migration", () => {
+  expect(standalone.durable_objects.bindings).toContainEqual({
+    name: "ONBOARDING_CHAT",
+    class_name: "OnboardingChatAgent",
+  });
+  expect(standalone.migrations).toContainEqual({
+    tag: "v3",
+    new_sqlite_classes: ["OnboardingChatAgent"],
+  });
 });
