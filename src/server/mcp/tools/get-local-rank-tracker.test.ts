@@ -53,11 +53,16 @@ const trackerId = "22222222-2222-4222-8222-222222222222";
 const tracker = {
   id: trackerId,
   title: "Joe's Pizza",
+  gridName: "Downtown",
+  gridCity: "New York, NY",
   address: "1 Main St",
   latitude: 40.7,
   longitude: -74,
   gridSize: 3,
   spacingKm: 1,
+  scheduleInterval: "weekly" as const,
+  nextCheckAt: "2026-12-11T06:00:00.000Z",
+  lastSkipReason: null,
 };
 
 function run(args: Record<string, unknown> = {}) {
@@ -102,7 +107,9 @@ describe("get_local_rank_tracker", () => {
   it("lists the project's tracked businesses without reading checks", async () => {
     const text = textContent(await run());
 
-    expect(text).toContain(`Joe's Pizza | 1 Main St | 3×3 | 1 | ${trackerId}`);
+    expect(text).toContain(
+      `Joe's Pizza | 1 Main St | Downtown | New York, NY | 3×3 | 1 | weekly | ${trackerId}`,
+    );
     expect(mocks.getTracker).not.toHaveBeenCalled();
   });
 
@@ -128,6 +135,9 @@ describe("get_local_rank_tracker", () => {
     expect(results.checkRunning).toBe(true);
 
     const text = textContent(result);
+    expect(text).toContain(
+      "Schedule: weekly · next check 2026-12-11 06:00 UTC",
+    );
     expect(text).toContain(
       "Latest finished check: 2026-12-02 10:00 UTC (partial). A check is running now.",
     );

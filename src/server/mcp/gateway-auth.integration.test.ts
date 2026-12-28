@@ -55,9 +55,22 @@ vi.mock("@/server/features/ga4/services/Ga4OrganicOverviewService", () => ({
 vi.mock("@/server/features/ga4/services/Ga4MeasurementHealthService", () => ({
   Ga4MeasurementHealthService: google.health,
 }));
-vi.mock("@/server/features/ga4/services/SearchOpportunityService", () => ({
-  SearchOpportunityService: google.opportunities,
-}));
+vi.mock(
+  "@/server/features/analytics/services/AnalyticsConnectionService",
+  () => ({
+    AnalyticsConnectionService: {
+      getProjectAnalytics: vi.fn(async () => ({
+        provider: "google_analytics",
+      })),
+    },
+  }),
+);
+vi.mock(
+  "@/server/features/analytics/services/SearchOpportunityService",
+  () => ({
+    SearchOpportunityService: google.opportunities,
+  }),
+);
 vi.mock("@/server/features/google/oauth-config", () => ({
   hasGoogleOAuthConfig: vi.fn(async () => true),
 }));
@@ -66,7 +79,7 @@ import { GscService } from "@/server/features/gsc/services/GscService";
 import { Ga4ReportingService } from "@/server/features/ga4/services/Ga4ReportingService";
 import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4OrganicOverviewService";
 import { Ga4MeasurementHealthService } from "@/server/features/ga4/services/Ga4MeasurementHealthService";
-import { SearchOpportunityService } from "@/server/features/ga4/services/SearchOpportunityService";
+import { SearchOpportunityService } from "@/server/features/analytics/services/SearchOpportunityService";
 import { makeGa4ReportResult } from "@/server/features/ga4/services/ga4-test-fixtures";
 
 const teamDomain = "https://team.example.test";
@@ -132,7 +145,7 @@ beforeAll(async () => {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       archived_at TEXT,
       ai_research_keywords TEXT,
-      indexnow_key TEXT
+      indexnow_key TEXT, analytics_provider TEXT
     );
     CREATE TRIGGER no_user_insert BEFORE INSERT ON user BEGIN
       SELECT RAISE(ABORT, 'user writes are prohibited in this test');
@@ -222,13 +235,13 @@ beforeEach(async () => {
   });
   google.opportunities.getOpportunities.mockResolvedValue({
     status: "ok",
-    source: {},
-    request: { dateRange: {} },
+    source: { analytics: { provider: "google_analytics" } },
+    request: { dateRange: { startDate: "2026-01-01", endDate: "2026-01-02" } },
     rowCount: 0,
     totalCandidateRows: 0,
     rows: [],
-    scoring: {},
-    coverage: {},
+    scoring: { businessValueMetric: "sessionKeyEventRate" },
+    coverage: { matchedRows: 0 },
     truncated: {},
     warnings: [],
     reportMetadata: {},

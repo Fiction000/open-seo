@@ -1,15 +1,13 @@
-import { CaretRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import {
   DataGrid,
   Spinner,
   type GridColumn,
   type GridSort,
-  Favicon,
 } from "@/client/components/optic";
 import type { BacklinksRow } from "../backlinksPageTypes";
 import type { BacklinksDomainExpansion } from "../useBacklinksDomainExpansion";
-import { Authority, PageText, PathText, SeenDate, SpamScore } from "./cells";
-import { AUTHORITY_HELP, OpenLink, SPAM_HELP } from "./shared";
+import { Authority, PageText, LinkSource, SeenDate, SpamScore } from "./cells";
+import { AUTHORITY_HELP, LookUpButton, OpenLink, SPAM_HELP } from "./shared";
 
 /**
  * Rows of the links table. With one link per domain, each domain's row can
@@ -133,49 +131,17 @@ function SourceCell({
     );
   }
   const { row } = item;
-  if (item.child) {
-    return (
-      <span className="bl-src bl-child" title={row.urlFrom ?? undefined}>
-        <span className="bl-path">
-          {row.urlFrom ? <PathText url={row.urlFrom} /> : "–"}
-        </span>
-      </span>
-    );
-  }
-  const domain = bareDomain(row.domainFrom);
+  const domain = row.domainFrom;
   return (
-    <span className="bl-src">
-      {onToggle && row.domainFrom ? (
-        <button
-          type="button"
-          className="bl-chev"
-          aria-expanded={item.expanded}
-          aria-label={`${item.expanded ? "Hide" : "Show"} all links from ${domain}`}
-          tabIndex={-1}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggle(row.domainFrom ?? "");
-          }}
-        >
-          <CaretRightIcon aria-hidden />
-        </button>
-      ) : null}
-      <Favicon domain={domain} />
-      <span className="bl-src-text" title={row.urlFrom ?? undefined}>
-        <b>{domain || "–"}</b>
-        {row.urlFrom ? (
-          <span className="bl-path">
-            <PathText url={row.urlFrom} />
-          </span>
-        ) : null}
-      </span>
-      {row.isLost ? <span className="bl-flag bl-flag-bad">Lost</span> : null}
-      {row.isBroken ? (
-        <span className="bl-flag" title="This link points to a broken page">
-          Broken
-        </span>
-      ) : null}
-    </span>
+    <LinkSource
+      domain={bareDomain(domain)}
+      url={row.urlFrom}
+      child={item.child}
+      expanded={item.expanded}
+      onToggle={onToggle && domain ? () => onToggle(domain) : undefined}
+      lost={row.isLost}
+      broken={row.isBroken}
+    />
   );
 }
 
@@ -208,6 +174,7 @@ function AnchorCell({ row }: { row: BacklinksRow }) {
 
 /** Links: one row per link, or each domain's strongest link with the rest folded under it. */
 export function LinksTable({
+  loading,
   rows,
   targetHost,
   sort,
@@ -218,6 +185,7 @@ export function LinksTable({
   rows: BacklinksRow[];
   /** The looked-up host, so link targets show only their path. */
   targetHost: string;
+  loading?: boolean;
   sort: GridSort;
   onSort: (field: string) => void;
   /** Present with one link per domain; null when listing all links. */
@@ -228,27 +196,28 @@ export function LinksTable({
   const toggle = expansion?.toggleDomain ?? null;
   const linkCell =
     (render: (row: BacklinksRow) => React.ReactNode) =>
-    (item: LinkDisplayRow) => (item.kind === "link" ? render(item.row) : null);
+    (item: LinkDisplayRow) =>
+      item.kind === "link" ? render(item.row) : null;
 
   const columns: GridColumn<LinkDisplayRow>[] = [
     {
       id: "source",
       header: "Linking page",
-      width: "minmax(160px, 2.4fr)",
+      // Wide enough on a laptop for a typical site name and a path stub;
+      // phones narrow it (backlinks.css) to keep a second column in view.
+      width: "minmax(var(--bl-site-min, 220px), 2.4fr)",
       cell: (item) => <SourceCell item={item} onToggle={toggle} />,
     },
     {
       id: "anchor",
       header: "Anchor text",
       width: "minmax(120px, 1.2fr)",
-      hideBelow: 560,
       cell: linkCell((row) => <AnchorCell row={row} />),
     },
     {
       id: "target",
       header: "Links to",
-      width: "minmax(110px, 0.9fr)",
-      hideBelow: 1000,
+      width: "minmax(90px, 0.9fr)",
       cell: linkCell((row) =>
         row.urlTo ? (
           <span className="bl-target" title={row.urlTo}>
@@ -264,7 +233,6 @@ export function LinksTable({
       header: "Follow",
       help: "Follow links pass authority to the page. Nofollow, UGC and sponsored links ask search engines not to.",
       width: "96px",
-      hideBelow: 640,
       cell: linkCell((row) => <FollowCell row={row} />),
     },
     {
@@ -285,7 +253,6 @@ export function LinksTable({
       width: "124px",
       align: "end",
       sortable: true,
-      hideBelow: 1200,
       cell: linkCell((row) => (
         <Authority value={row.rank} label="Link authority" />
       )),
@@ -297,7 +264,6 @@ export function LinksTable({
       width: "72px",
       align: "end",
       sortable: true,
-      hideBelow: 520,
       cell: linkCell((row) => <SpamScore value={row.spamScore} />),
     },
     {
@@ -307,7 +273,6 @@ export function LinksTable({
       width: "104px",
       align: "end",
       sortable: true,
-      hideBelow: 700,
       cell: linkCell((row) => (
         <SeenDate
           value={row.firstSeen}
@@ -323,6 +288,9 @@ export function LinksTable({
 
   return (
     <DataGrid
+      loading={loading ? 10 : false}
+      virtualize
+      scrollX
       label="Links"
       actionsWidth="72px"
       columns={columns}
@@ -343,16 +311,10 @@ export function LinksTable({
         item.kind === "link" && item.row.urlFrom ? (
           <>
             {item.child ? null : (
-              <button
-                type="button"
-                className="o-btn o-btn-quiet o-sm o-icon-btn"
-                aria-label={`Look up links to ${bareDomain(item.row.domainFrom)}`}
-                title="Look up this site's backlinks in a new tab"
-                tabIndex={-1}
-                onClick={() => onLookUp(bareDomain(item.row.domainFrom))}
-              >
-                <MagnifyingGlassIcon aria-hidden />
-              </button>
+              <LookUpButton
+                domain={bareDomain(item.row.domainFrom)}
+                onLookUp={onLookUp}
+              />
             )}
             <OpenLink url={item.row.urlFrom} label="Open the linking page" />
           </>

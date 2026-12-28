@@ -1,6 +1,8 @@
 import { waitUntil } from "cloudflare:workers";
 import { z } from "zod";
 import { RankTrackingService } from "@/server/features/rank-tracking/services/RankTrackingService";
+import { getSerpPricing, quoteRankCheck } from "@/server/lib/serp-provider";
+import { resolveMarket } from "@/shared/keyword-locations";
 import { AppError } from "@/server/lib/errors";
 import { captureServerEvent } from "@/server/lib/posthog";
 import { buildProjectMeta } from "@/server/mcp/context";
@@ -111,10 +113,13 @@ export const createGatewayRankTrackerTool = {
     const keywords = [
       ...new Set(args.keywords.map((keyword) => keyword.toLowerCase())),
     ];
-    const estimate = estimateScheduledRankCheckCredits(
-      keywords,
+    const settings = {
+      ...resolveMarket(args, context.project),
       devices,
       serpDepth,
+    };
+    const estimate = estimateScheduledRankCheckCredits(
+      quoteRankCheck(await getSerpPricing(settings), keywords, settings),
       scheduleInterval,
     );
     const maxMonthlyCredits = Math.round(

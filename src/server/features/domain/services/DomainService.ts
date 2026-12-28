@@ -3,7 +3,6 @@ import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 import { z } from "zod";
 import { sortBy } from "remeda";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
-import type { CreditFeature } from "@/shared/billing-credit-features";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
 import { buildRankedKeywordsScopeFilter } from "@/server/lib/dataforseo/researchScopeFilters";
 import { joinClauses } from "@/server/lib/dataforseo/filters";
@@ -17,13 +16,6 @@ import type { DomainHistoricalRankItem } from "@/server/lib/dataforseo";
 import { mapKeywordItem } from "@/server/features/domain/services/domainKeywordMapper";
 import { getKeywordsPage } from "@/server/features/domain/services/domainKeywordsPage";
 import { getPagesPage } from "@/server/features/domain/services/domainPagesPage";
-
-// Lets a caller attribute spend to its own feature (e.g. the Sam agent). Applied
-// to the DataForSEO call, not the cache key, so cached results are shared
-// across callers.
-type MeteringOverrides = {
-  creditFeature?: CreditFeature;
-};
 
 /** Domain overview data is refreshed every 12 hours. */
 const DOMAIN_OVERVIEW_TTL_SECONDS = 12 * 60 * 60;
@@ -63,7 +55,6 @@ async function getOverview(
     languageCode: string;
   },
   billingCustomer: BillingCustomerContext,
-  metering: MeteringOverrides = {},
 ): Promise<DomainOverviewResult> {
   const target = parseResearchTargetOrThrow(input.domain, input.scope);
   const domain = target.hostname;
@@ -96,7 +87,6 @@ async function getOverview(
     target: domain,
     locationCode: input.locationCode,
     languageCode: input.languageCode,
-    ...metering,
   });
 
   const metrics = metricsResponse[0];
@@ -251,7 +241,6 @@ async function getSuggestedKeywords(
     projectId: string;
   },
   billingCustomer: BillingCustomerContext,
-  metering: MeteringOverrides = {},
 ): Promise<
   Array<{
     keyword: string;
@@ -305,7 +294,6 @@ async function getSuggestedKeywords(
       scopeFilter.clauses.length > 0
         ? joinClauses(scopeFilter.clauses, "and")
         : undefined,
-    ...metering,
   });
 
   const keywords = rankedKeywordsResponse.items

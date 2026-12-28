@@ -43,13 +43,14 @@ const projectList = (count: number) =>
     ),
   );
 
+const selectorRequest = (claims: Record<string, unknown>) =>
+  new Request("https://seo.katot.dev/mcp", {
+    headers: { "cf-access-jwt-assertion": selectorToken(claims) },
+  });
+
 describe("personal automation auth boundary", () => {
   it("selects only tokens matching a valid enabled, non-colliding personal config", () => {
-    const req = (claims: Record<string, unknown>) =>
-      new Request("https://seo.katot.dev/mcp", {
-        headers: { "cf-access-jwt-assertion": selectorToken(claims) },
-      });
-    const personal = req({
+    const personal = selectorRequest({
       aud: "personal-audience",
       common_name: validConfig.MCP_PERSONAL_CLIENT_ID,
     });
@@ -78,7 +79,7 @@ describe("personal automation auth boundary", () => {
       expect(isPersonalAutomationCandidate(personal, bad)).toBe(false);
     expect(
       isPersonalAutomationCandidate(
-        req({ aud: "other", common_name: "human" }),
+        selectorRequest({ aud: "other", common_name: "human" }),
         validConfig,
       ),
     ).toBe(false);

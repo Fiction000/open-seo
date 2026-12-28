@@ -1,3 +1,4 @@
+import { MemberScope } from "@/types/schemas/team";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
@@ -48,7 +49,7 @@ beforeEach(() => {
   state.database = new DatabaseSync(":memory:");
   state.database.exec(`
     PRAGMA foreign_keys = ON;
-    CREATE TABLE projects (id text PRIMARY KEY, organization_id text NOT NULL, name text NOT NULL, brand_name text, domain text, location_code integer NOT NULL DEFAULT 2840, language_code text NOT NULL DEFAULT 'en', created_at text NOT NULL DEFAULT '2026-01-01', archived_at text, ai_research_keywords text, indexnow_key text);
+    CREATE TABLE projects (id text PRIMARY KEY, organization_id text NOT NULL, name text NOT NULL, brand_name text, domain text, location_code integer NOT NULL DEFAULT 2840, language_code text NOT NULL DEFAULT 'en', created_at text NOT NULL DEFAULT '2026-01-01', archived_at text, ai_research_keywords text, indexnow_key text, analytics_provider text);
     CREATE TABLE member (id text PRIMARY KEY, organization_id text NOT NULL, user_id text NOT NULL, role text NOT NULL);
     CREATE TABLE invitation (id text PRIMARY KEY, organization_id text NOT NULL, role text);
     INSERT INTO projects (id, organization_id, name) VALUES ('acme', 'org-a', 'Acme'), ('beta', 'org-a', 'Beta'), ('other', 'org-b', 'Other');
@@ -88,7 +89,10 @@ describe("project access", () => {
   it("gives an accepted invitation's picks to the new member", async () => {
     await setInvitationAccess(
       "inv-pat",
-      await resolveTeamAccess("org-a", ["beta"]),
+      await resolveTeamAccess("org-a", {
+        projectIds: ["beta"],
+        scope: MemberScope.Full,
+      }),
     );
     await TeamAccessRepository.grantInvitationProjects("inv-pat", "m-pat");
 
@@ -99,7 +103,12 @@ describe("project access", () => {
   });
 
   it("refuses to pick a project from another organization", async () => {
-    await expect(resolveTeamAccess("org-a", ["other"])).rejects.toMatchObject({
+    await expect(
+      resolveTeamAccess("org-a", {
+        projectIds: ["other"],
+        scope: MemberScope.Full,
+      }),
+    ).rejects.toMatchObject({
       code: "VALIDATION_ERROR",
     });
   });

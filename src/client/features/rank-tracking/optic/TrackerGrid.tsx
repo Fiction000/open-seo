@@ -5,6 +5,7 @@ import {
   WarningIcon,
   ArchiveIcon,
   CaretRightIcon,
+  ClockIcon,
   InfoIcon,
   MagnifyingGlassIcon,
   XIcon,
@@ -26,7 +27,12 @@ import { CountryFlag } from "@/client/components/CountryFlag";
 import { LOCATIONS } from "@/client/features/keywords/locations";
 import type { getRankTrackingConfigSummaries } from "@/serverFunctions/rank-tracking";
 import { SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
-import { devicesLabel, scheduleLabel } from "@/shared/rank-tracking";
+import {
+  devicesLabel,
+  isScheduledCheckQueued,
+  QUEUED_CHECK_COPY,
+  scheduleLabel,
+} from "@/shared/rank-tracking";
 import type { RankTrackingListSearch } from "@/types/schemas/rank-tracking-search";
 import {
   getDomainListFilterOptions,
@@ -56,7 +62,7 @@ export function TrackerGrid({
   rows: ConfigSummary[];
   all: ConfigSummary[];
   onOpen: (summary: ConfigSummary) => void;
-  onArchive: (summary: ConfigSummary) => void;
+  onArchive?: (summary: ConfigSummary) => void;
   /** Ghost rows in the table's own columns, so nothing moves when it fills. */
   loading?: boolean;
 }) {
@@ -182,16 +188,18 @@ export function TrackerGrid({
       actionsWidth="76px"
       rowActions={(summary) => (
         <>
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm o-icon-btn rt-archive"
-            aria-label={`Archive ${summary.domain}`}
-            title="Archive domain"
-            tabIndex={-1}
-            onClick={() => onArchive(summary)}
-          >
-            <ArchiveIcon aria-hidden />
-          </button>
+          {onArchive && (
+            <button
+              type="button"
+              className="o-btn o-btn-quiet o-sm o-icon-btn rt-archive"
+              aria-label={`Archive ${summary.domain}`}
+              title="Archive domain"
+              tabIndex={-1}
+              onClick={() => onArchive(summary)}
+            >
+              <ArchiveIcon aria-hidden />
+            </button>
+          )}
           <CaretRightIcon className="rt-chev" aria-hidden />
         </>
       )}
@@ -213,6 +221,20 @@ function LastCheck({ summary }: { summary: ConfigSummary }) {
       >
         <WarningIcon aria-hidden />
         Skipped
+      </span>
+    );
+  }
+  if (
+    summary.nextCheckAt &&
+    isScheduledCheckQueued(summary, summary.checkRunning, Date.now())
+  ) {
+    return (
+      <span
+        className="rt-status"
+        title={`Due ${formatNextCheck(summary.nextCheckAt)}. ${QUEUED_CHECK_COPY}`}
+      >
+        <ClockIcon aria-hidden />
+        Queued
       </span>
     );
   }

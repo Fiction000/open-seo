@@ -1,48 +1,79 @@
+import { ProjectSettingsPage } from "@/client/features/projects/ProjectPage";
 import { queryClient } from "@/client/tanstack-db/queryClient";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
 import { createFileRoute } from "@tanstack/react-router";
-import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
+import { z } from "zod";
+import { SearchConsoleSettings } from "@/client/features/integrations/SearchConsoleSettings";
+import {
+  WebsiteSettings,
+  websiteConnectionsOptions,
+} from "@/client/features/integrations/WebsiteSettings";
+import {
+  AnalyticsSettings,
+  analyticsSourcesOptions,
+} from "@/client/features/analytics/AnalyticsSettings";
+import { posthogConnectionOptions } from "@/client/features/analytics/PosthogConnectionCard";
+import { plausibleConnectionOptions } from "@/client/features/analytics/PlausibleConnectionCard";
+import { umamiConnectionOptions } from "@/client/features/analytics/UmamiConnectionCard";
 import { CrawlerAccessSettings } from "@/client/features/settings/CrawlerAccessSettings";
-import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { IndexNowSettings } from "@/client/features/settings/IndexNowSettings";
+import { Section } from "@/client/features/settings/optic/layout";
+import { WebsiteConnectError, WebsiteProvider } from "@/shared/websites";
 
 export const Route = createFileRoute(
   "/_app/p/$projectId/settings/integrations",
 )({
+  // How a website builder's consent page sent the member back.
+  validateSearch: z.object({
+    website: z.enum(WebsiteProvider).optional().catch(undefined),
+    websiteError: z.enum(WebsiteConnectError).optional().catch(undefined),
+  }),
+  // A setup dialog can hold an unsaved API key or a pending disconnect.
+  remountDeps: ({ params }) => params.projectId,
   loader: ({ params }) => {
-    // Start both database checks on link intent without holding up navigation.
+    // Start the connection checks on link intent without holding up navigation.
     void queryClient.prefetchQuery(
       googleConnectionOptions("gsc", params.projectId),
     );
     void queryClient.prefetchQuery(
       googleConnectionOptions("ga4", params.projectId),
     );
+    void queryClient.prefetchQuery(posthogConnectionOptions(params.projectId));
+    void queryClient.prefetchQuery(umamiConnectionOptions(params.projectId));
+    void queryClient.prefetchQuery(
+      plausibleConnectionOptions(params.projectId),
+    );
+    // Each row waits for its own connection. A slow list must not block
+    // Search Console or the independent IndexNow check.
+    void queryClient.prefetchQuery(analyticsSourcesOptions(params.projectId));
+    void queryClient.prefetchQuery(websiteConnectionsOptions(params.projectId));
   },
   component: ProjectIntegrationsRoute,
 });
 
 function ProjectIntegrationsRoute() {
   const { projectId } = Route.useParams();
+  const { website, websiteError } = Route.useSearch();
+  const navigate = Route.useNavigate();
 
   return (
-    <>
-      {/* The ids are the targets old #search-console / #google-analytics deep
-          links are redirected to from the settings index. Each card's title
-          names its integration, so the sections carry no heading. */}
-      <div className="o-ws-pair">
-        <section id="search-console" className="o-ws-anchor">
-          <GoogleConnectionCard provider="gsc" projectId={projectId} />
-        </section>
-        <section id="google-analytics" className="o-ws-anchor">
-          <GoogleConnectionCard provider="ga4" projectId={projectId} />
-        </section>
-      </div>
-
-      <EmbedSettings projectId={projectId} />
-
-      <IndexNowSettings projectId={projectId} />
-
-      <CrawlerAccessSettings projectId={projectId} />
-    </>
+    <ProjectSettingsPage projectId={projectId}>
+      {/* #search-console and #analytics are where old deep links to the
+          settings index land (#google-analytics lands on #analytics), and
+          agents link to #indexnow. */}
+      <SearchConsoleSettings projectId={projectId} />
+      <AnalyticsSettings projectId={projectId} />
+      <WebsiteSettings
+        projectId={projectId}
+        returned={
+          website ? { provider: website, error: websiteError } : undefined
+        }
+        onReturnSeen={() => void navigate({ search: {}, replace: true })}
+      />
+      <Section title="Indexing and crawling" flush>
+        <IndexNowSettings projectId={projectId} />
+        <CrawlerAccessSettings projectId={projectId} />
+      </Section>
+    </ProjectSettingsPage>
   );
 }

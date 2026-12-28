@@ -3,14 +3,12 @@
 // per-stage self-host gate (alchemy.run.ts). Worker naming, the
 // WORKERS_SUBDOMAIN shape, the allowed-emails parsing, and the
 // policy/application shape define who gets through which hostnames; keep them
-// in one place so the two gates cannot drift. The one copy that can't import
-// this module is the shell in .github/workflows/pr-preview.yml — its
-// `open-seo-<stage>` naming stays comment-synced (and is backstopped by the
-// workflow's Access verify step).
+// in one place so the two gates cannot drift.
 
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
+import { optionalVar } from "./alchemy.env.ts";
 
 const WORKER_PREFIX = "open-seo";
 
@@ -40,6 +38,34 @@ export const readWorkersSubdomain = ({ required }: { required: boolean }) =>
         `Set WORKERS_SUBDOMAIN to the account's full workers.dev subdomain (shown under Workers & Pages)${required ? "." : ", or leave it unset."}`,
       ),
     );
+  });
+
+export const resolveAuthUrl = (
+  stage: string,
+  authMode: string,
+  workersSubdomain: string,
+) =>
+  Effect.gen(function* () {
+    if (stage === HOSTED_PROD_STAGE) {
+      const authUrl = yield* optionalVar("BETTER_AUTH_URL");
+      if (!authUrl)
+        return yield* Effect.die(
+          new Error(
+            "Set BETTER_AUTH_URL (https://app.openseo.so) in the production workflow.",
+          ),
+        );
+      return authUrl;
+    }
+    if (workersSubdomain)
+      return `https://${workerName(stage)}.${workersSubdomain}`;
+    if (authMode === "hosted") {
+      return yield* Effect.die(
+        new Error(
+          "Hosted previews derive BETTER_AUTH_URL from WORKERS_SUBDOMAIN — set it to the account's full workers.dev subdomain (shown under Workers & Pages).",
+        ),
+      );
+    }
+    return "";
   });
 
 /** Reads ACCESS_ALLOWED_EMAILS; dies with `remedy` when none are set. */

@@ -1,4 +1,5 @@
-import { useRef } from "react";
+import type { BacklinksProvider } from "@/shared/dataProviders";
+import { useLayoutEffect, useRef } from "react";
 import { XIcon } from "@phosphor-icons/react";
 import { SearchTabStatus } from "@/client/features/search-tabs/SearchTabStrip";
 import type { SearchTab } from "@/client/features/search-tabs/types";
@@ -10,6 +11,7 @@ import { useLozenge } from "./controls";
  */
 export function SearchTabs({
   projectId,
+  backlinksProvider,
   tabs,
   activeTabId,
   onSelect,
@@ -17,6 +19,7 @@ export function SearchTabs({
   onViewed,
 }: {
   projectId: string;
+  backlinksProvider?: BacklinksProvider;
   tabs: SearchTab[];
   activeTabId: string | null;
   onSelect: (tab: SearchTab) => void;
@@ -26,6 +29,18 @@ export function SearchTabs({
   const box = useRef<HTMLDivElement>(null);
   const lz = useRef<HTMLSpanElement>(null);
   useLozenge(box, lz, `${activeTabId}|${tabs.length}`);
+  useLayoutEffect(() => {
+    // Scroll only the strip. Key its router restoration by the active tab
+    // so the previous search's offset can't hide the new one after layout.
+    const strip = box.current;
+    const active = strip?.querySelector<HTMLElement>("[data-active]");
+    if (!strip || !active) return;
+    const left = active.offsetLeft;
+    const right = left + active.offsetWidth;
+    if (left < strip.scrollLeft) strip.scrollLeft = left;
+    else if (right > strip.scrollLeft + strip.clientWidth)
+      strip.scrollLeft = right - strip.clientWidth;
+  }, [activeTabId, tabs.length]);
 
   if (tabs.length === 0) return <div className="o-tabs" />;
 
@@ -33,6 +48,7 @@ export function SearchTabs({
     <div
       ref={box}
       className="o-tabs"
+      data-scroll-restoration-id={activeTabId ?? undefined}
       role="tablist"
       aria-label="Search tabs"
       onKeyDown={(event) => {
@@ -48,12 +64,7 @@ export function SearchTabs({
           ?.focus();
       }}
     >
-      <span
-        ref={lz}
-        className="o-lz o-lens o-thick o-cast"
-        data-glass="lozenge"
-        aria-hidden
-      />
+      <span ref={lz} className="o-lz o-thick o-cast" aria-hidden />
       {tabs.map((tab) => {
         const active = tab.id === activeTabId;
         return (
@@ -76,6 +87,7 @@ export function SearchTabs({
             >
               <span className="o-tab-status">
                 <SearchTabStatus
+                  backlinksProvider={backlinksProvider}
                   tab={tab}
                   projectId={projectId}
                   active={active}

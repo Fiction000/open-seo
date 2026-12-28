@@ -1,6 +1,5 @@
 import type { CreateMcpHandlerOptions } from "agents/mcp/server";
 import { McpServer } from "@modelcontextprotocol/server";
-import { z } from "zod";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createWorkersOAuthMcpProps,
@@ -20,23 +19,17 @@ const selfHostedAuthMocks = vi.hoisted(() => ({
 
 const authRepositoryMocks = vi.hoisted(() => ({
   getMembership: vi.fn(),
+  findExistingActiveOrganization: vi.fn(),
 }));
-const findClaimingUser = vi.hoisted(() => vi.fn());
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
 vi.mock("@/server/auth/repositories/AuthRepository", () => ({
   AuthRepository: authRepositoryMocks,
 }));
-vi.mock("@/server/auth/repositories/GuestAccountRepository", () => ({
-  GuestAccountRepository: { findClaimingUser },
-}));
 vi.mock("@/server/auth/default-hosted-organization", () => ({
-  resolveActiveHostedOrganization: vi.fn(async () => ({
-    organizationId: "rebound-org",
-    role: "owner",
-  })),
+  findExistingActiveOrganization:
+    authRepositoryMocks.findExistingActiveOrganization,
 }));
-
 vi.mock("@/middleware/ensure-user/cloudflareAccess", () => ({
   resolveCloudflareAccessContext:
     selfHostedAuthMocks.resolveCloudflareAccessContext,
@@ -223,7 +216,7 @@ describe("handleSelfHostedOpenSeoMcpRequest", () => {
 describe("handleAuthenticatedOpenSeoMcpRequest", () => {
   beforeEach(() => {
     authRepositoryMocks.getMembership.mockResolvedValue({ role: "owner" });
-    findClaimingUser.mockResolvedValue(null);
+    authRepositoryMocks.findExistingActiveOrganization.mockResolvedValue(null);
   });
 
   it("accepts the provider's encrypted identity and MCP scope fallback", async () => {
@@ -259,6 +252,7 @@ describe("handleAuthenticatedOpenSeoMcpRequest", () => {
       [MCP_AUTH_CONTEXT_PROP]: {
         ...props[MCP_AUTH_CONTEXT_PROP],
         role: "owner",
+        principal: { kind: "human" },
         orgScope: "user",
         userAgent: undefined,
       },
@@ -299,6 +293,7 @@ describe("handleAuthenticatedOpenSeoMcpRequest", () => {
       [MCP_AUTH_CONTEXT_PROP]: {
         ...props[MCP_AUTH_CONTEXT_PROP],
         role: "owner",
+        principal: { kind: "human" },
         orgScope: "user",
         userAgent: undefined,
       },
@@ -325,76 +320,84 @@ describe("handleAuthenticatedOpenSeoMcpRequest", () => {
     expect(response.status).toBe(403);
   });
 
-  // The grant is bound to its consent-time org for life: once the member row
-  // is gone the token is dead, never rebound to another org the user is in.
-  // The Bearer challenge sends compliant clients back through OAuth.
-  it("rejects a token whose consent-time membership is gone", async () => {
+  it("uses an existing active organization when the OAuth user's original membership is gone", async () => {
     authRepositoryMocks.getMembership.mockResolvedValue(null);
+    authRepositoryMocks.findExistingActiveOrganization.mockResolvedValue({
+      organizationId: "rebound-org",
+      role: "member",
+    });
     const props = hostedProps();
-
     const response = await handleAuthenticatedOpenSeoMcpRequest(
       createMcpRequest(),
       props,
       {},
       { ...ctx, props },
     );
-
     expect(response.status).toBe(200);
-    const reboundContext = z
-      .object({
-        [MCP_AUTH_CONTEXT_PROP]: z.looseObject({
-          organizationId: z.string(),
-          role: z.string(),
-        }),
-      })
-      .safeParse(selfHostedAuthMocks.createOpenSeoMcpServer.mock.calls[0]?.[0]);
-    expect(reboundContext.success).toBe(true);
-    if (reboundContext.success) {
-      expect(reboundContext.data[MCP_AUTH_CONTEXT_PROP]).toMatchObject({
-        organizationId: "rebound-org",
-        role: "owner",
-      });
-    }
-  });
-
-  // Someone signed up in the browser that connected the guest: the agent
-  // keeps its token and now works as their account, in the same org.
-  it("acts as the account that claimed a guest's token", async () => {
-    findClaimingUser.mockResolvedValue({
-      userId: "real-user",
-      email: "ana@example.com",
-    });
-    const props = createWorkersOAuthMcpProps({
-      ...hostedProps()[MCP_AUTH_CONTEXT_PROP],
-      userId: "guest-user",
-      guestClaimToken: "claim-token",
-    });
-
-    const response = await handleAuthenticatedOpenSeoMcpRequest(
-      createMcpRequest(),
-      props,
-      {},
-      { ...ctx, props },
-    );
-
-    expect(response.status).toBe(200);
-    expect(findClaimingUser).toHaveBeenCalledWith("guest-user");
-    expect(authRepositoryMocks.getMembership).toHaveBeenCalledWith(
-      "real-user",
-      "org-1",
-    );
     expect(selfHostedAuthMocks.createOpenSeoMcpServer).toHaveBeenCalledWith({
       [MCP_AUTH_CONTEXT_PROP]: {
         ...props[MCP_AUTH_CONTEXT_PROP],
-        userId: "real-user",
-        userEmail: "ana@example.com",
-        guestClaimToken: undefined,
-        role: "owner",
+        organizationId: "rebound-org",
+        role: "member",
         orgScope: "user",
+        principal: { kind: "human" },
         userAgent: undefined,
       },
     });
   });
+
+  it.each([null, { role: "viewer" }])(
+    "rejects a token after access to agents is revoked (%o)",
+    async (membership) => {
+      authRepositoryMocks.getMembership.mockResolvedValue(membership);
+      const props = hostedProps();
+
+      const response = await handleAuthenticatedOpenSeoMcpRequest(
+        createMcpRequest(),
+        props,
+        {},
+        { ...ctx, props },
+      );
+
+      expect(response.status).toBe(401);
+      expect(response.headers.get("WWW-Authenticate")).toBe(
+        'Bearer error="invalid_token"',
+      );
+      expect(selfHostedAuthMocks.createOpenSeoMcpServer).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { guestClaimToken: "retired" },
+    { userEmail: "former@GUEST.openseo.invalid" },
+  ])(
+    "rejects a retired grant despite a live membership (%o)",
+    async (legacy) => {
+      const props = {
+        [MCP_AUTH_CONTEXT_PROP]: {
+          ...hostedProps()[MCP_AUTH_CONTEXT_PROP],
+          ...legacy,
+        },
+      };
+
+      const response = await handleAuthenticatedOpenSeoMcpRequest(
+        createMcpRequest(),
+        props,
+        {},
+        { ...ctx, props },
+      );
+
+      expect(authRepositoryMocks.getMembership).not.toHaveBeenCalled();
+      expect(
+        authRepositoryMocks.findExistingActiveOrganization,
+      ).not.toHaveBeenCalled();
+      expect(response.headers.get("WWW-Authenticate")).toBe(
+        'Bearer error="invalid_token"',
+      );
+      expect(response.status).toBe(401);
+      expect(selfHostedAuthMocks.createOpenSeoMcpServer).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects an OAuth client without the MCP scope", async () => {
     const props = hostedProps(["offline_access"]);

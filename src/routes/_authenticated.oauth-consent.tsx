@@ -1,14 +1,16 @@
+import { canWorkInProjects } from "@/lib/org-permissions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { CheckIcon, UserIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { signOutAndRedirect, useSession } from "@/lib/auth-client";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { QueryState } from "@/client/components/QueryState";
 import { cn } from "cn";
-import { Btn, btnClass, Spinner } from "@/client/components/optic";
+import { Btn, btnClass, CopyButton, Spinner } from "@/client/components/optic";
 import {
   Select,
   SelectContent,
@@ -17,9 +19,13 @@ import {
   SelectValue,
 } from "@/client/components/ui/select";
 import { AuthPageCard } from "@/client/features/auth/AuthPage";
+import { getAgentStarterPrompt } from "@/client/features/ai-mcp/agentStarterPrompt";
 import { Note } from "@/client/features/settings/optic/layout";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
-import { getMcpConsentRequest } from "@/serverFunctions/mcp-connections";
+import {
+  getMcpConsentPrompt,
+  getMcpConsentRequest,
+} from "@/serverFunctions/mcp-connections";
 import { switchOrganization } from "@/serverFunctions/organization";
 import { pageHead } from "@/client/lib/pageHead";
 
@@ -73,19 +79,47 @@ function ConsentRequest({
   request,
 }: {
   query: string;
-  request: { clientName?: string; redirectUri: string };
+  request: Awaited<ReturnType<typeof getMcpConsentRequest>>;
 }) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   const { data: organizationContext } = useQuery(
     organizationContextQueryOptions(),
   );
+  const canConnect =
+    organizationContext && canWorkInProjects(organizationContext.role);
   const organizations = organizationContext?.organizations ?? [];
   const [pendingAction, setPendingAction] = useState<"allow" | "deny" | null>(
     null,
   );
   const [error, setError] = useState<string | null>(null);
   const [appRedirectUrl, setAppRedirectUrl] = useState<string | null>(null);
+  const { data: experiment } = useQuery({
+    queryKey: ["mcpConsentPrompt", session?.user.id],
+    queryFn: () => getMcpConsentPrompt(),
+    enabled:
+      request.hasMcpScope &&
+      isHostedClientAuthMode() &&
+      Boolean(session?.user.id),
+    retry: false,
+    gcTime: 0,
+  });
+  const showPrompt =
+    !canConnect ||
+    !request.hasMcpScope ||
+    pendingAction ||
+    appRedirectUrl ||
+    error
+      ? undefined
+      : experiment?.showPrompt;
+
+  useEffect(() => {
+    if (showPrompt !== undefined) {
+      captureClientEvent("mcp:consent_prompt_exposure", {
+        prompt_shown: showPrompt,
+      });
+    }
+  }, [showPrompt]);
 
   // The grant binds to the session's active workspace when Allow is clicked,
   // so switching here is the same switch as the account menu's and carries
@@ -142,6 +176,7 @@ function ConsentRequest({
   return (
     <AuthPageCard
       title={`Allow ${request.clientName ?? "this app"} to access your OpenSEO account?`}
+      footer={showPrompt ? <ConsentStarterPrompt /> : null}
     >
       <div className="flex items-center gap-3">
         <div className="o-auth-avatar">
@@ -199,13 +234,15 @@ function ConsentRequest({
                 >
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="w-max max-w-(--available-width)">
                   {organizations.map((organization) => (
                     <SelectItem
                       key={organization.organizationId}
                       value={organization.organizationId}
                     >
-                      {organization.organizationName}
+                      <span className="max-w-xs wrap-anywhere whitespace-normal">
+                        {organization.organizationName}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -215,14 +252,21 @@ function ConsentRequest({
         ) : null}
       </dl>
 
-      <ul className="o-auth-perms space-y-2 text-pretty">
-        {PERMISSIONS.map((permission) => (
-          <li key={permission} className="flex gap-2.5">
-            <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-            {permission}
-          </li>
-        ))}
-      </ul>
+      {organizationContext && !canConnect ? (
+        <Note tone="bad">
+          Connecting an agent requires full access. Choose another organization
+          or ask an admin to change your access.
+        </Note>
+      ) : (
+        <ul className="o-auth-perms space-y-2 text-pretty">
+          {PERMISSIONS.map((permission) => (
+            <li key={permission} className="flex gap-2.5">
+              <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+              {permission}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {error ? <Note tone="bad">{error}</Note> : null}
 
@@ -243,7 +287,9 @@ function ConsentRequest({
             size="lg"
             className="w-full"
             pending={pendingAction === "allow"}
-            disabled={pendingAction !== null || switchWorkspace.isPending}
+            disabled={
+              !canConnect || pendingAction !== null || switchWorkspace.isPending
+            }
             onClick={() => void respond(true)}
           >
             Allow
@@ -260,5 +306,24 @@ function ConsentRequest({
         </div>
       )}
     </AuthPageCard>
+  );
+}
+
+function ConsentStarterPrompt() {
+  const { question, prompt } = getAgentStarterPrompt(null);
+  return (
+    <div className="o-consent-prompt">
+      <div className="flex flex-wrap items-center justify-between gap-x-1">
+        After connecting, try asking
+        <CopyButton
+          variant="quiet"
+          value={`${prompt} If you don’t know which site I mean, ask me for the domain first.`}
+          label="Copy prompt"
+          successMessage="Prompt copied"
+          onCopy={() => captureClientEvent("mcp:consent_prompt_copy")}
+        />
+      </div>
+      <p>{question}</p>
+    </div>
   );
 }

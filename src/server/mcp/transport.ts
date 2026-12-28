@@ -1,3 +1,4 @@
+import { canWorkInProjects } from "@/lib/org-permissions";
 import { createMcpHandler } from "agents/mcp/server";
 import {
   hostHeaderValidationResponse,
@@ -7,13 +8,14 @@ import {
   originValidationResponse,
   WebStandardStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/server";
-import { getAuth, getHostedBaseUrl } from "@/lib/auth";
+import { getHostedBaseUrl } from "@/lib/auth";
 import { MCP_SCOPE } from "@/lib/oauth-resource";
 import { resolveCloudflareAccessContext } from "@/middleware/ensure-user/cloudflareAccess";
 import { resolveLocalNoAuthContext } from "@/middleware/ensure-user/delegated";
 import {
   createWorkersOAuthMcpProps,
   hostedWorkersOAuthMcpPropsSchema,
+  isRetiredGrant,
   MCP_AUTH_CONTEXT_PROP,
   MCP_ROUTE,
   type McpProps,
@@ -27,8 +29,6 @@ import { getPublicOrigin } from "@/server/mcp/public-origin";
 import { createOpenSeoMcpServer } from "@/server/mcp/server";
 import { supportsMcpApps } from "@/server/mcp/ui-capabilities";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
-import { GuestAccountRepository } from "@/server/auth/repositories/GuestAccountRepository";
-import { resolveActiveHostedOrganization } from "@/server/auth/default-hosted-organization";
 import {
   PERSONAL_MCP_PATH,
   personalMcpHttpError,
@@ -39,6 +39,8 @@ import {
   growthMcpHttpError,
   resolveGrowthAutomationIdentity,
 } from "@/server/mcp/growth-auth";
+import { findExistingActiveOrganization } from "@/server/auth/default-hosted-organization";
+import { describeError } from "@/server/lib/errors";
 
 // Mirrors the agents SDK's DEFAULT_CORS_OPTIONS so legacy responses carry the
 // same CORS surface as the modern handler's.
@@ -180,19 +182,16 @@ function createRequestHandler(
   };
 }
 
-// Hosted credentials (OAuth grants and API keys) are user-scoped: the
-// organizationId they carry is only the fallback context for tools with no
-// project argument, so keep it while the membership holds, else rebind to the
-// user's current active org. Null only when they belong to no org at all.
-async function resolveRequestOrganization(
-  userId: string,
-  organizationId: string,
-) {
+// A user-scoped OAuth grant can follow an existing active membership. Never
+// create an organization for a stale grant or rebind a revoked API key.
+async function resolveRequestOrganization({
+  userId,
+  organizationId,
+  clientId,
+}: McpProps[typeof MCP_AUTH_CONTEXT_PROP]) {
   const membership = await AuthRepository.getMembership(userId, organizationId);
   if (membership) return { organizationId, role: membership.role };
-  return resolveActiveHostedOrganization(userId, (body) =>
-    getAuth().api.createOrganization({ body }),
-  );
+  return clientId === "api_key" ? null : findExistingActiveOrganization(userId);
 }
 
 async function handleAuthenticatedOpenSeoMcpRequestImpl(
@@ -219,27 +218,17 @@ async function handleAuthenticatedOpenSeoMcpRequestImpl(
     return withMcpCors(new Response("Invalid Origin", { status: 403 }));
   }
 
-  // Tokens snapshot organizationId at consent and refresh copies it verbatim,
-  // so the grant can outlive the membership (member removed, org changed).
-  // Re-resolve per request; 401 invalid_token only once the user belongs to
-  // no organization, pushing compliant clients back through OAuth.
-  const tokenAuthContext = result.data[MCP_AUTH_CONTEXT_PROP];
-  const claimedUser = tokenAuthContext.guestClaimToken
-    ? await GuestAccountRepository.findClaimingUser(tokenAuthContext.userId)
-    : null;
-  const authContext = claimedUser
-    ? {
-        ...tokenAuthContext,
-        userId: claimedUser.userId,
-        userEmail: claimedUser.email,
-        guestClaimToken: undefined,
-      }
-    : tokenAuthContext;
-  const organization = await resolveRequestOrganization(
-    authContext.userId,
-    authContext.organizationId,
-  );
-  if (!organization) {
+  const authContext = result.data[MCP_AUTH_CONTEXT_PROP];
+  // A retired grant must never reach the membership fallback.
+  const membership = isRetiredGrant(props)
+    ? null
+    : await resolveRequestOrganization(authContext).catch((error: unknown) => {
+        console.error(
+          `mcp.auth membership lookup failed: ${describeError(error)}`,
+        );
+        throw error;
+      });
+  if (!membership || !canWorkInProjects(membership.role)) {
     return new Response("Organization access revoked", {
       status: 401,
       headers: { "WWW-Authenticate": 'Bearer error="invalid_token"' },
@@ -250,14 +239,12 @@ async function handleAuthenticatedOpenSeoMcpRequestImpl(
   // own; passing authContext explicitly hands it the schema-validated copy
   // (with the per-request role stamped in — roles are never baked into
   // tokens) and keeps this path symmetrical with self-hosted, which has no
-  // ctx.props. orgScope is stamped here rather than read from the token so
-  // grants minted before it existed are user-scoped too: project-scoped tools
-  // authorize per call via membership in the project's org, so one
-  // authorization follows the user across every organization they belong to.
+  // ctx.props. Never let a grant choose the principal or organization scope.
   const requestProps = createWorkersOAuthMcpProps({
     ...authContext,
-    organizationId: organization.organizationId,
-    role: organization.role,
+    principal: { kind: "human" },
+    organizationId: membership.organizationId,
+    role: membership.role,
     orgScope: "user",
     // The only per-request client signal that reaches a tools/call: initialize's
     // clientInfo is long gone by then and this transport never populates

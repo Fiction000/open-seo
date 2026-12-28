@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fetchUserData } from "@/server/lib/dataforseo/appendix";
+import { fetchUserData } from "@/server/lib/dataforseo";
 import { AppError } from "@/server/lib/errors";
 import { type ToolContext } from "@/server/mcp/context";
 import { mcpResponse } from "@/server/mcp/formatters";

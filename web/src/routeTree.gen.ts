@@ -13,6 +13,8 @@ import { Route as CampaignRouteImport } from './routes/_campaign'
 import { Route as MarketingRouteImport } from './routes/_marketing'
 import { Route as AgentSetupDottxtRouteImport } from './routes/agent-setup[.]txt'
 import { Route as BlogsRouteImport } from './routes/blogs'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
+import { Route as Char91DotwellKnownChar93PoppyChar91DotChar93jsonRouteImport } from './routes/[.well-known]/poppy[.]json'
 import { Route as CampaignAgenciesRouteImport } from './routes/_campaign/agencies'
 import { Route as CampaignAgentsRouteImport } from './routes/_campaign/agents'
 import { Route as MarketingIndexRouteImport } from './routes/_marketing/index'
@@ -23,6 +25,7 @@ import { Route as MarketingAhrefsPricingRouteImport } from './routes/_marketing/
 import { Route as MarketingBacklinkCheckerRouteImport } from './routes/_marketing/backlink-checker'
 import { Route as MarketingCompetitorAnalysisRouteImport } from './routes/_marketing/competitor-analysis'
 import { Route as MarketingCompetitorKeywordFinderRouteImport } from './routes/_marketing/competitor-keyword-finder'
+import { Route as MarketingDaPaCheckerRouteImport } from './routes/_marketing/da-pa-checker'
 import { Route as MarketingDomainAgeCheckerRouteImport } from './routes/_marketing/domain-age-checker'
 import { Route as MarketingGoogleSearchConsoleMcpRouteImport } from './routes/_marketing/google-search-console-mcp'
 import { Route as MarketingKeywordGeneratorRouteImport } from './routes/_marketing/keyword-generator'
@@ -46,6 +49,7 @@ import { Route as MarketingWhyOpenseoRouteImport } from './routes/_marketing/why
 import { Route as ApiBacklinkCheckRouteImport } from './routes/api/backlink-check'
 import { Route as ApiCompetitorAnalysisRouteImport } from './routes/api/competitor-analysis'
 import { Route as ApiCompetitorKeywordFinderRouteImport } from './routes/api/competitor-keyword-finder'
+import { Route as ApiDaPaCheckerRouteImport } from './routes/api/da-pa-checker'
 import { Route as ApiDomainAgeCheckerRouteImport } from './routes/api/domain-age-checker'
 import { Route as ApiEventRouteImport } from './routes/api/event'
 import { Route as ApiKeywordGeneratorRouteImport } from './routes/api/keyword-generator'
@@ -65,7 +69,10 @@ import { Route as GuidesIndexRouteImport } from './routes/guides/index'
 import { Route as GuidesSplatRouteImport } from './routes/guides/$'
 import { Route as JsMetaDotjsRouteImport } from './routes/js/meta[.]js'
 import { Route as JsScriptDotjsRouteImport } from './routes/js/script[.]js'
+import { Route as RSlugRouteImport } from './routes/r.$slug'
 import { Route as CampaignStartAngleRouteImport } from './routes/_campaign/start.$angle'
+import { Route as MarketingCareersIndexRouteImport } from './routes/_marketing/careers/index'
+import { Route as MarketingCareersHeadOfSeoAndEducationRouteImport } from './routes/_marketing/careers/head-of-seo-and-education'
 import { Route as MarketingFeaturesIndexRouteImport } from './routes/_marketing/features/index'
 import { Route as MarketingFeaturesAiBrandVisibilityRouteImport } from './routes/_marketing/features/ai-brand-visibility'
 import { Route as MarketingFeaturesAiSearchPromptsRouteImport } from './routes/_marketing/features/ai-search-prompts'
@@ -83,6 +90,8 @@ import { Route as MarketingLibraryAiAgentSeoHumanInTheLoopContentRouteImport } f
 import { Route as MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRouteImport } from './routes/_marketing/library/ai-agent-seo/run-seo-from-your-ai-assistant'
 import { Route as MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRouteImport } from './routes/_marketing/library/ai-agent-seo/skills-memory-and-the-trace'
 import { Route as MarketingLibraryAiAgentSeoWhatToAutomateRouteImport } from './routes/_marketing/library/ai-agent-seo/what-to-automate'
+import { Route as MarketingLibraryAiVisibilityIndexRouteImport } from './routes/_marketing/library/ai-visibility/index'
+import { Route as MarketingLibraryAiVisibilityAeoPlaybookRouteImport } from './routes/_marketing/library/ai-visibility/aeo-playbook'
 import { Route as MarketingLibraryCompetitiveAnalysisIndexRouteImport } from './routes/_marketing/library/competitive-analysis/index'
 import { Route as MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRouteImport } from './routes/_marketing/library/competitive-analysis/backlink-gap-analysis'
 import { Route as MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRouteImport } from './routes/_marketing/library/competitive-analysis/competitor-traffic-estimates'
@@ -130,6 +139,18 @@ const BlogsRoute = BlogsRouteImport.update({
   path: '/blogs',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute =
+  Char91DotwellKnownChar93PoppyChar91DotChar93jsonRouteImport.update({
+    id: '/.well-known/poppy.json',
+    path: '/.well-known/poppy.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const CampaignAgenciesRoute = CampaignAgenciesRouteImport.update({
   id: '/agencies',
   path: '/agencies',
@@ -185,6 +206,11 @@ const MarketingCompetitorKeywordFinderRoute =
     path: '/competitor-keyword-finder',
     getParentRoute: () => MarketingRoute,
   } as any)
+const MarketingDaPaCheckerRoute = MarketingDaPaCheckerRouteImport.update({
+  id: '/da-pa-checker',
+  path: '/da-pa-checker',
+  getParentRoute: () => MarketingRoute,
+} as any)
 const MarketingDomainAgeCheckerRoute =
   MarketingDomainAgeCheckerRouteImport.update({
     id: '/domain-age-checker',
@@ -310,6 +336,11 @@ const ApiCompetitorKeywordFinderRoute =
     path: '/api/competitor-keyword-finder',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiDaPaCheckerRoute = ApiDaPaCheckerRouteImport.update({
+  id: '/api/da-pa-checker',
+  path: '/api/da-pa-checker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDomainAgeCheckerRoute = ApiDomainAgeCheckerRouteImport.update({
   id: '/api/domain-age-checker',
   path: '/api/domain-age-checker',
@@ -406,11 +437,27 @@ const JsScriptDotjsRoute = JsScriptDotjsRouteImport.update({
   path: '/js/script.js',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RSlugRoute = RSlugRouteImport.update({
+  id: '/r/$slug',
+  path: '/r/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CampaignStartAngleRoute = CampaignStartAngleRouteImport.update({
   id: '/start/$angle',
   path: '/start/$angle',
   getParentRoute: () => CampaignRoute,
 } as any)
+const MarketingCareersIndexRoute = MarketingCareersIndexRouteImport.update({
+  id: '/careers/',
+  path: '/careers/',
+  getParentRoute: () => MarketingRoute,
+} as any)
+const MarketingCareersHeadOfSeoAndEducationRoute =
+  MarketingCareersHeadOfSeoAndEducationRouteImport.update({
+    id: '/careers/head-of-seo-and-education',
+    path: '/careers/head-of-seo-and-education',
+    getParentRoute: () => MarketingRoute,
+  } as any)
 const MarketingFeaturesIndexRoute = MarketingFeaturesIndexRouteImport.update({
   id: '/features/',
   path: '/features/',
@@ -508,6 +555,18 @@ const MarketingLibraryAiAgentSeoWhatToAutomateRoute =
   MarketingLibraryAiAgentSeoWhatToAutomateRouteImport.update({
     id: '/library/ai-agent-seo/what-to-automate',
     path: '/library/ai-agent-seo/what-to-automate',
+    getParentRoute: () => MarketingRoute,
+  } as any)
+const MarketingLibraryAiVisibilityIndexRoute =
+  MarketingLibraryAiVisibilityIndexRouteImport.update({
+    id: '/library/ai-visibility/',
+    path: '/library/ai-visibility/',
+    getParentRoute: () => MarketingRoute,
+  } as any)
+const MarketingLibraryAiVisibilityAeoPlaybookRoute =
+  MarketingLibraryAiVisibilityAeoPlaybookRouteImport.update({
+    id: '/library/ai-visibility/aeo-playbook',
+    path: '/library/ai-visibility/aeo-playbook',
     getParentRoute: () => MarketingRoute,
   } as any)
 const MarketingLibraryCompetitiveAnalysisIndexRoute =
@@ -687,6 +746,8 @@ export interface FileRoutesByFullPath {
   '/': typeof MarketingIndexRoute
   '/agent-setup.txt': typeof AgentSetupDottxtRoute
   '/blogs': typeof BlogsRouteWithChildren
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/poppy.json': typeof Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute
   '/agencies': typeof CampaignAgenciesRoute
   '/agents': typeof CampaignAgentsRoute
   '/about': typeof MarketingAboutRoute
@@ -696,6 +757,7 @@ export interface FileRoutesByFullPath {
   '/backlink-checker': typeof MarketingBacklinkCheckerRoute
   '/competitor-analysis': typeof MarketingCompetitorAnalysisRoute
   '/competitor-keyword-finder': typeof MarketingCompetitorKeywordFinderRoute
+  '/da-pa-checker': typeof MarketingDaPaCheckerRoute
   '/domain-age-checker': typeof MarketingDomainAgeCheckerRoute
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/keyword-generator': typeof MarketingKeywordGeneratorRoute
@@ -719,6 +781,7 @@ export interface FileRoutesByFullPath {
   '/api/backlink-check': typeof ApiBacklinkCheckRoute
   '/api/competitor-analysis': typeof ApiCompetitorAnalysisRoute
   '/api/competitor-keyword-finder': typeof ApiCompetitorKeywordFinderRoute
+  '/api/da-pa-checker': typeof ApiDaPaCheckerRoute
   '/api/domain-age-checker': typeof ApiDomainAgeCheckerRoute
   '/api/event': typeof ApiEventRoute
   '/api/keyword-generator': typeof ApiKeywordGeneratorRoute
@@ -735,10 +798,12 @@ export interface FileRoutesByFullPath {
   '/guides/$': typeof GuidesSplatRoute
   '/js/meta.js': typeof JsMetaDotjsRoute
   '/js/script.js': typeof JsScriptDotjsRoute
+  '/r/$slug': typeof RSlugRoute
   '/blogs/': typeof BlogsIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/guides/': typeof GuidesIndexRoute
   '/start/$angle': typeof CampaignStartAngleRoute
+  '/careers/head-of-seo-and-education': typeof MarketingCareersHeadOfSeoAndEducationRoute
   '/features/ai-brand-visibility': typeof MarketingFeaturesAiBrandVisibilityRoute
   '/features/ai-search-prompts': typeof MarketingFeaturesAiSearchPromptsRoute
   '/features/backlink-checker': typeof MarketingFeaturesBacklinkCheckerRoute
@@ -749,12 +814,14 @@ export interface FileRoutesByFullPath {
   '/features/rank-tracking': typeof MarketingFeaturesRankTrackingRoute
   '/features/saved-keywords': typeof MarketingFeaturesSavedKeywordsRoute
   '/features/site-audit': typeof MarketingFeaturesSiteAuditRoute
+  '/careers/': typeof MarketingCareersIndexRoute
   '/features/': typeof MarketingFeaturesIndexRoute
   '/library/': typeof MarketingLibraryIndexRoute
   '/library/ai-agent-seo/human-in-the-loop-content': typeof MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute
   '/library/ai-agent-seo/run-seo-from-your-ai-assistant': typeof MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRoute
   '/library/ai-agent-seo/skills-memory-and-the-trace': typeof MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute
   '/library/ai-agent-seo/what-to-automate': typeof MarketingLibraryAiAgentSeoWhatToAutomateRoute
+  '/library/ai-visibility/aeo-playbook': typeof MarketingLibraryAiVisibilityAeoPlaybookRoute
   '/library/competitive-analysis/backlink-gap-analysis': typeof MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute
   '/library/competitive-analysis/competitor-traffic-estimates': typeof MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute
   '/library/competitive-analysis/find-your-real-competitors': typeof MarketingLibraryCompetitiveAnalysisFindYourRealCompetitorsRoute
@@ -779,6 +846,7 @@ export interface FileRoutesByFullPath {
   '/library/site-audit/technical-seo-audit-checklist': typeof MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute
   '/seo-report/r/$token': typeof MarketingSeoReportRTokenRoute
   '/library/ai-agent-seo/': typeof MarketingLibraryAiAgentSeoIndexRoute
+  '/library/ai-visibility/': typeof MarketingLibraryAiVisibilityIndexRoute
   '/library/competitive-analysis/': typeof MarketingLibraryCompetitiveAnalysisIndexRoute
   '/library/keyword-research/': typeof MarketingLibraryKeywordResearchIndexRoute
   '/library/link-building/': typeof MarketingLibraryLinkBuildingIndexRoute
@@ -788,6 +856,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof MarketingIndexRoute
   '/agent-setup.txt': typeof AgentSetupDottxtRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/poppy.json': typeof Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute
   '/agencies': typeof CampaignAgenciesRoute
   '/agents': typeof CampaignAgentsRoute
   '/about': typeof MarketingAboutRoute
@@ -797,6 +867,7 @@ export interface FileRoutesByTo {
   '/backlink-checker': typeof MarketingBacklinkCheckerRoute
   '/competitor-analysis': typeof MarketingCompetitorAnalysisRoute
   '/competitor-keyword-finder': typeof MarketingCompetitorKeywordFinderRoute
+  '/da-pa-checker': typeof MarketingDaPaCheckerRoute
   '/domain-age-checker': typeof MarketingDomainAgeCheckerRoute
   '/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/keyword-generator': typeof MarketingKeywordGeneratorRoute
@@ -820,6 +891,7 @@ export interface FileRoutesByTo {
   '/api/backlink-check': typeof ApiBacklinkCheckRoute
   '/api/competitor-analysis': typeof ApiCompetitorAnalysisRoute
   '/api/competitor-keyword-finder': typeof ApiCompetitorKeywordFinderRoute
+  '/api/da-pa-checker': typeof ApiDaPaCheckerRoute
   '/api/domain-age-checker': typeof ApiDomainAgeCheckerRoute
   '/api/event': typeof ApiEventRoute
   '/api/keyword-generator': typeof ApiKeywordGeneratorRoute
@@ -836,10 +908,12 @@ export interface FileRoutesByTo {
   '/guides/$': typeof GuidesSplatRoute
   '/js/meta.js': typeof JsMetaDotjsRoute
   '/js/script.js': typeof JsScriptDotjsRoute
+  '/r/$slug': typeof RSlugRoute
   '/blogs': typeof BlogsIndexRoute
   '/docs': typeof DocsIndexRoute
   '/guides': typeof GuidesIndexRoute
   '/start/$angle': typeof CampaignStartAngleRoute
+  '/careers/head-of-seo-and-education': typeof MarketingCareersHeadOfSeoAndEducationRoute
   '/features/ai-brand-visibility': typeof MarketingFeaturesAiBrandVisibilityRoute
   '/features/ai-search-prompts': typeof MarketingFeaturesAiSearchPromptsRoute
   '/features/backlink-checker': typeof MarketingFeaturesBacklinkCheckerRoute
@@ -850,12 +924,14 @@ export interface FileRoutesByTo {
   '/features/rank-tracking': typeof MarketingFeaturesRankTrackingRoute
   '/features/saved-keywords': typeof MarketingFeaturesSavedKeywordsRoute
   '/features/site-audit': typeof MarketingFeaturesSiteAuditRoute
+  '/careers': typeof MarketingCareersIndexRoute
   '/features': typeof MarketingFeaturesIndexRoute
   '/library': typeof MarketingLibraryIndexRoute
   '/library/ai-agent-seo/human-in-the-loop-content': typeof MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute
   '/library/ai-agent-seo/run-seo-from-your-ai-assistant': typeof MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRoute
   '/library/ai-agent-seo/skills-memory-and-the-trace': typeof MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute
   '/library/ai-agent-seo/what-to-automate': typeof MarketingLibraryAiAgentSeoWhatToAutomateRoute
+  '/library/ai-visibility/aeo-playbook': typeof MarketingLibraryAiVisibilityAeoPlaybookRoute
   '/library/competitive-analysis/backlink-gap-analysis': typeof MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute
   '/library/competitive-analysis/competitor-traffic-estimates': typeof MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute
   '/library/competitive-analysis/find-your-real-competitors': typeof MarketingLibraryCompetitiveAnalysisFindYourRealCompetitorsRoute
@@ -880,6 +956,7 @@ export interface FileRoutesByTo {
   '/library/site-audit/technical-seo-audit-checklist': typeof MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute
   '/seo-report/r/$token': typeof MarketingSeoReportRTokenRoute
   '/library/ai-agent-seo': typeof MarketingLibraryAiAgentSeoIndexRoute
+  '/library/ai-visibility': typeof MarketingLibraryAiVisibilityIndexRoute
   '/library/competitive-analysis': typeof MarketingLibraryCompetitiveAnalysisIndexRoute
   '/library/keyword-research': typeof MarketingLibraryKeywordResearchIndexRoute
   '/library/link-building': typeof MarketingLibraryLinkBuildingIndexRoute
@@ -892,6 +969,8 @@ export interface FileRoutesById {
   '/_marketing': typeof MarketingRouteWithChildren
   '/agent-setup.txt': typeof AgentSetupDottxtRoute
   '/blogs': typeof BlogsRouteWithChildren
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  '/.well-known/poppy.json': typeof Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute
   '/_campaign/agencies': typeof CampaignAgenciesRoute
   '/_campaign/agents': typeof CampaignAgentsRoute
   '/_marketing/about': typeof MarketingAboutRoute
@@ -901,6 +980,7 @@ export interface FileRoutesById {
   '/_marketing/backlink-checker': typeof MarketingBacklinkCheckerRoute
   '/_marketing/competitor-analysis': typeof MarketingCompetitorAnalysisRoute
   '/_marketing/competitor-keyword-finder': typeof MarketingCompetitorKeywordFinderRoute
+  '/_marketing/da-pa-checker': typeof MarketingDaPaCheckerRoute
   '/_marketing/domain-age-checker': typeof MarketingDomainAgeCheckerRoute
   '/_marketing/google-search-console-mcp': typeof MarketingGoogleSearchConsoleMcpRoute
   '/_marketing/keyword-generator': typeof MarketingKeywordGeneratorRoute
@@ -924,6 +1004,7 @@ export interface FileRoutesById {
   '/api/backlink-check': typeof ApiBacklinkCheckRoute
   '/api/competitor-analysis': typeof ApiCompetitorAnalysisRoute
   '/api/competitor-keyword-finder': typeof ApiCompetitorKeywordFinderRoute
+  '/api/da-pa-checker': typeof ApiDaPaCheckerRoute
   '/api/domain-age-checker': typeof ApiDomainAgeCheckerRoute
   '/api/event': typeof ApiEventRoute
   '/api/keyword-generator': typeof ApiKeywordGeneratorRoute
@@ -940,11 +1021,13 @@ export interface FileRoutesById {
   '/guides/$': typeof GuidesSplatRoute
   '/js/meta.js': typeof JsMetaDotjsRoute
   '/js/script.js': typeof JsScriptDotjsRoute
+  '/r/$slug': typeof RSlugRoute
   '/_marketing/': typeof MarketingIndexRoute
   '/blogs/': typeof BlogsIndexRoute
   '/docs/': typeof DocsIndexRoute
   '/guides/': typeof GuidesIndexRoute
   '/_campaign/start/$angle': typeof CampaignStartAngleRoute
+  '/_marketing/careers/head-of-seo-and-education': typeof MarketingCareersHeadOfSeoAndEducationRoute
   '/_marketing/features/ai-brand-visibility': typeof MarketingFeaturesAiBrandVisibilityRoute
   '/_marketing/features/ai-search-prompts': typeof MarketingFeaturesAiSearchPromptsRoute
   '/_marketing/features/backlink-checker': typeof MarketingFeaturesBacklinkCheckerRoute
@@ -955,12 +1038,14 @@ export interface FileRoutesById {
   '/_marketing/features/rank-tracking': typeof MarketingFeaturesRankTrackingRoute
   '/_marketing/features/saved-keywords': typeof MarketingFeaturesSavedKeywordsRoute
   '/_marketing/features/site-audit': typeof MarketingFeaturesSiteAuditRoute
+  '/_marketing/careers/': typeof MarketingCareersIndexRoute
   '/_marketing/features/': typeof MarketingFeaturesIndexRoute
   '/_marketing/library/': typeof MarketingLibraryIndexRoute
   '/_marketing/library/ai-agent-seo/human-in-the-loop-content': typeof MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute
   '/_marketing/library/ai-agent-seo/run-seo-from-your-ai-assistant': typeof MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRoute
   '/_marketing/library/ai-agent-seo/skills-memory-and-the-trace': typeof MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute
   '/_marketing/library/ai-agent-seo/what-to-automate': typeof MarketingLibraryAiAgentSeoWhatToAutomateRoute
+  '/_marketing/library/ai-visibility/aeo-playbook': typeof MarketingLibraryAiVisibilityAeoPlaybookRoute
   '/_marketing/library/competitive-analysis/backlink-gap-analysis': typeof MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute
   '/_marketing/library/competitive-analysis/competitor-traffic-estimates': typeof MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute
   '/_marketing/library/competitive-analysis/find-your-real-competitors': typeof MarketingLibraryCompetitiveAnalysisFindYourRealCompetitorsRoute
@@ -985,6 +1070,7 @@ export interface FileRoutesById {
   '/_marketing/library/site-audit/technical-seo-audit-checklist': typeof MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute
   '/_marketing/seo-report_/r/$token': typeof MarketingSeoReportRTokenRoute
   '/_marketing/library/ai-agent-seo/': typeof MarketingLibraryAiAgentSeoIndexRoute
+  '/_marketing/library/ai-visibility/': typeof MarketingLibraryAiVisibilityIndexRoute
   '/_marketing/library/competitive-analysis/': typeof MarketingLibraryCompetitiveAnalysisIndexRoute
   '/_marketing/library/keyword-research/': typeof MarketingLibraryKeywordResearchIndexRoute
   '/_marketing/library/link-building/': typeof MarketingLibraryLinkBuildingIndexRoute
@@ -997,6 +1083,8 @@ export interface FileRouteTypes {
     | '/'
     | '/agent-setup.txt'
     | '/blogs'
+    | '/.well-known/oauth-protected-resource'
+    | '/.well-known/poppy.json'
     | '/agencies'
     | '/agents'
     | '/about'
@@ -1006,6 +1094,7 @@ export interface FileRouteTypes {
     | '/backlink-checker'
     | '/competitor-analysis'
     | '/competitor-keyword-finder'
+    | '/da-pa-checker'
     | '/domain-age-checker'
     | '/google-search-console-mcp'
     | '/keyword-generator'
@@ -1029,6 +1118,7 @@ export interface FileRouteTypes {
     | '/api/backlink-check'
     | '/api/competitor-analysis'
     | '/api/competitor-keyword-finder'
+    | '/api/da-pa-checker'
     | '/api/domain-age-checker'
     | '/api/event'
     | '/api/keyword-generator'
@@ -1045,10 +1135,12 @@ export interface FileRouteTypes {
     | '/guides/$'
     | '/js/meta.js'
     | '/js/script.js'
+    | '/r/$slug'
     | '/blogs/'
     | '/docs/'
     | '/guides/'
     | '/start/$angle'
+    | '/careers/head-of-seo-and-education'
     | '/features/ai-brand-visibility'
     | '/features/ai-search-prompts'
     | '/features/backlink-checker'
@@ -1059,12 +1151,14 @@ export interface FileRouteTypes {
     | '/features/rank-tracking'
     | '/features/saved-keywords'
     | '/features/site-audit'
+    | '/careers/'
     | '/features/'
     | '/library/'
     | '/library/ai-agent-seo/human-in-the-loop-content'
     | '/library/ai-agent-seo/run-seo-from-your-ai-assistant'
     | '/library/ai-agent-seo/skills-memory-and-the-trace'
     | '/library/ai-agent-seo/what-to-automate'
+    | '/library/ai-visibility/aeo-playbook'
     | '/library/competitive-analysis/backlink-gap-analysis'
     | '/library/competitive-analysis/competitor-traffic-estimates'
     | '/library/competitive-analysis/find-your-real-competitors'
@@ -1089,6 +1183,7 @@ export interface FileRouteTypes {
     | '/library/site-audit/technical-seo-audit-checklist'
     | '/seo-report/r/$token'
     | '/library/ai-agent-seo/'
+    | '/library/ai-visibility/'
     | '/library/competitive-analysis/'
     | '/library/keyword-research/'
     | '/library/link-building/'
@@ -1098,6 +1193,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/agent-setup.txt'
+    | '/.well-known/oauth-protected-resource'
+    | '/.well-known/poppy.json'
     | '/agencies'
     | '/agents'
     | '/about'
@@ -1107,6 +1204,7 @@ export interface FileRouteTypes {
     | '/backlink-checker'
     | '/competitor-analysis'
     | '/competitor-keyword-finder'
+    | '/da-pa-checker'
     | '/domain-age-checker'
     | '/google-search-console-mcp'
     | '/keyword-generator'
@@ -1130,6 +1228,7 @@ export interface FileRouteTypes {
     | '/api/backlink-check'
     | '/api/competitor-analysis'
     | '/api/competitor-keyword-finder'
+    | '/api/da-pa-checker'
     | '/api/domain-age-checker'
     | '/api/event'
     | '/api/keyword-generator'
@@ -1146,10 +1245,12 @@ export interface FileRouteTypes {
     | '/guides/$'
     | '/js/meta.js'
     | '/js/script.js'
+    | '/r/$slug'
     | '/blogs'
     | '/docs'
     | '/guides'
     | '/start/$angle'
+    | '/careers/head-of-seo-and-education'
     | '/features/ai-brand-visibility'
     | '/features/ai-search-prompts'
     | '/features/backlink-checker'
@@ -1160,12 +1261,14 @@ export interface FileRouteTypes {
     | '/features/rank-tracking'
     | '/features/saved-keywords'
     | '/features/site-audit'
+    | '/careers'
     | '/features'
     | '/library'
     | '/library/ai-agent-seo/human-in-the-loop-content'
     | '/library/ai-agent-seo/run-seo-from-your-ai-assistant'
     | '/library/ai-agent-seo/skills-memory-and-the-trace'
     | '/library/ai-agent-seo/what-to-automate'
+    | '/library/ai-visibility/aeo-playbook'
     | '/library/competitive-analysis/backlink-gap-analysis'
     | '/library/competitive-analysis/competitor-traffic-estimates'
     | '/library/competitive-analysis/find-your-real-competitors'
@@ -1190,6 +1293,7 @@ export interface FileRouteTypes {
     | '/library/site-audit/technical-seo-audit-checklist'
     | '/seo-report/r/$token'
     | '/library/ai-agent-seo'
+    | '/library/ai-visibility'
     | '/library/competitive-analysis'
     | '/library/keyword-research'
     | '/library/link-building'
@@ -1201,6 +1305,8 @@ export interface FileRouteTypes {
     | '/_marketing'
     | '/agent-setup.txt'
     | '/blogs'
+    | '/.well-known/oauth-protected-resource'
+    | '/.well-known/poppy.json'
     | '/_campaign/agencies'
     | '/_campaign/agents'
     | '/_marketing/about'
@@ -1210,6 +1316,7 @@ export interface FileRouteTypes {
     | '/_marketing/backlink-checker'
     | '/_marketing/competitor-analysis'
     | '/_marketing/competitor-keyword-finder'
+    | '/_marketing/da-pa-checker'
     | '/_marketing/domain-age-checker'
     | '/_marketing/google-search-console-mcp'
     | '/_marketing/keyword-generator'
@@ -1233,6 +1340,7 @@ export interface FileRouteTypes {
     | '/api/backlink-check'
     | '/api/competitor-analysis'
     | '/api/competitor-keyword-finder'
+    | '/api/da-pa-checker'
     | '/api/domain-age-checker'
     | '/api/event'
     | '/api/keyword-generator'
@@ -1249,11 +1357,13 @@ export interface FileRouteTypes {
     | '/guides/$'
     | '/js/meta.js'
     | '/js/script.js'
+    | '/r/$slug'
     | '/_marketing/'
     | '/blogs/'
     | '/docs/'
     | '/guides/'
     | '/_campaign/start/$angle'
+    | '/_marketing/careers/head-of-seo-and-education'
     | '/_marketing/features/ai-brand-visibility'
     | '/_marketing/features/ai-search-prompts'
     | '/_marketing/features/backlink-checker'
@@ -1264,12 +1374,14 @@ export interface FileRouteTypes {
     | '/_marketing/features/rank-tracking'
     | '/_marketing/features/saved-keywords'
     | '/_marketing/features/site-audit'
+    | '/_marketing/careers/'
     | '/_marketing/features/'
     | '/_marketing/library/'
     | '/_marketing/library/ai-agent-seo/human-in-the-loop-content'
     | '/_marketing/library/ai-agent-seo/run-seo-from-your-ai-assistant'
     | '/_marketing/library/ai-agent-seo/skills-memory-and-the-trace'
     | '/_marketing/library/ai-agent-seo/what-to-automate'
+    | '/_marketing/library/ai-visibility/aeo-playbook'
     | '/_marketing/library/competitive-analysis/backlink-gap-analysis'
     | '/_marketing/library/competitive-analysis/competitor-traffic-estimates'
     | '/_marketing/library/competitive-analysis/find-your-real-competitors'
@@ -1294,6 +1406,7 @@ export interface FileRouteTypes {
     | '/_marketing/library/site-audit/technical-seo-audit-checklist'
     | '/_marketing/seo-report_/r/$token'
     | '/_marketing/library/ai-agent-seo/'
+    | '/_marketing/library/ai-visibility/'
     | '/_marketing/library/competitive-analysis/'
     | '/_marketing/library/keyword-research/'
     | '/_marketing/library/link-building/'
@@ -1306,9 +1419,12 @@ export interface RootRouteChildren {
   MarketingRoute: typeof MarketingRouteWithChildren
   AgentSetupDottxtRoute: typeof AgentSetupDottxtRoute
   BlogsRoute: typeof BlogsRouteWithChildren
+  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute: typeof Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute
   ApiBacklinkCheckRoute: typeof ApiBacklinkCheckRoute
   ApiCompetitorAnalysisRoute: typeof ApiCompetitorAnalysisRoute
   ApiCompetitorKeywordFinderRoute: typeof ApiCompetitorKeywordFinderRoute
+  ApiDaPaCheckerRoute: typeof ApiDaPaCheckerRoute
   ApiDomainAgeCheckerRoute: typeof ApiDomainAgeCheckerRoute
   ApiEventRoute: typeof ApiEventRoute
   ApiKeywordGeneratorRoute: typeof ApiKeywordGeneratorRoute
@@ -1324,6 +1440,7 @@ export interface RootRouteChildren {
   GuidesSplatRoute: typeof GuidesSplatRoute
   JsMetaDotjsRoute: typeof JsMetaDotjsRoute
   JsScriptDotjsRoute: typeof JsScriptDotjsRoute
+  RSlugRoute: typeof RSlugRoute
   DocsIndexRoute: typeof DocsIndexRoute
   GuidesIndexRoute: typeof GuidesIndexRoute
 }
@@ -1356,6 +1473,20 @@ declare module '@tanstack/react-router' {
       path: '/blogs'
       fullPath: '/blogs'
       preLoaderRoute: typeof BlogsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/poppy.json': {
+      id: '/.well-known/poppy.json'
+      path: '/.well-known/poppy.json'
+      fullPath: '/.well-known/poppy.json'
+      preLoaderRoute: typeof Char91DotwellKnownChar93PoppyChar91DotChar93jsonRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_campaign/agencies': {
@@ -1426,6 +1557,13 @@ declare module '@tanstack/react-router' {
       path: '/competitor-keyword-finder'
       fullPath: '/competitor-keyword-finder'
       preLoaderRoute: typeof MarketingCompetitorKeywordFinderRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/da-pa-checker': {
+      id: '/_marketing/da-pa-checker'
+      path: '/da-pa-checker'
+      fullPath: '/da-pa-checker'
+      preLoaderRoute: typeof MarketingDaPaCheckerRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/domain-age-checker': {
@@ -1589,6 +1727,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCompetitorKeywordFinderRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/da-pa-checker': {
+      id: '/api/da-pa-checker'
+      path: '/api/da-pa-checker'
+      fullPath: '/api/da-pa-checker'
+      preLoaderRoute: typeof ApiDaPaCheckerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/domain-age-checker': {
       id: '/api/domain-age-checker'
       path: '/api/domain-age-checker'
@@ -1722,12 +1867,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JsScriptDotjsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/r/$slug': {
+      id: '/r/$slug'
+      path: '/r/$slug'
+      fullPath: '/r/$slug'
+      preLoaderRoute: typeof RSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_campaign/start/$angle': {
       id: '/_campaign/start/$angle'
       path: '/start/$angle'
       fullPath: '/start/$angle'
       preLoaderRoute: typeof CampaignStartAngleRouteImport
       parentRoute: typeof CampaignRoute
+    }
+    '/_marketing/careers/': {
+      id: '/_marketing/careers/'
+      path: '/careers'
+      fullPath: '/careers/'
+      preLoaderRoute: typeof MarketingCareersIndexRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/careers/head-of-seo-and-education': {
+      id: '/_marketing/careers/head-of-seo-and-education'
+      path: '/careers/head-of-seo-and-education'
+      fullPath: '/careers/head-of-seo-and-education'
+      preLoaderRoute: typeof MarketingCareersHeadOfSeoAndEducationRouteImport
+      parentRoute: typeof MarketingRoute
     }
     '/_marketing/features/': {
       id: '/_marketing/features/'
@@ -1846,6 +2012,20 @@ declare module '@tanstack/react-router' {
       path: '/library/ai-agent-seo/what-to-automate'
       fullPath: '/library/ai-agent-seo/what-to-automate'
       preLoaderRoute: typeof MarketingLibraryAiAgentSeoWhatToAutomateRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/library/ai-visibility/': {
+      id: '/_marketing/library/ai-visibility/'
+      path: '/library/ai-visibility'
+      fullPath: '/library/ai-visibility/'
+      preLoaderRoute: typeof MarketingLibraryAiVisibilityIndexRouteImport
+      parentRoute: typeof MarketingRoute
+    }
+    '/_marketing/library/ai-visibility/aeo-playbook': {
+      id: '/_marketing/library/ai-visibility/aeo-playbook'
+      path: '/library/ai-visibility/aeo-playbook'
+      fullPath: '/library/ai-visibility/aeo-playbook'
+      preLoaderRoute: typeof MarketingLibraryAiVisibilityAeoPlaybookRouteImport
       parentRoute: typeof MarketingRoute
     }
     '/_marketing/library/competitive-analysis/': {
@@ -2071,6 +2251,7 @@ interface MarketingRouteChildren {
   MarketingBacklinkCheckerRoute: typeof MarketingBacklinkCheckerRoute
   MarketingCompetitorAnalysisRoute: typeof MarketingCompetitorAnalysisRoute
   MarketingCompetitorKeywordFinderRoute: typeof MarketingCompetitorKeywordFinderRoute
+  MarketingDaPaCheckerRoute: typeof MarketingDaPaCheckerRoute
   MarketingDomainAgeCheckerRoute: typeof MarketingDomainAgeCheckerRoute
   MarketingGoogleSearchConsoleMcpRoute: typeof MarketingGoogleSearchConsoleMcpRoute
   MarketingKeywordGeneratorRoute: typeof MarketingKeywordGeneratorRoute
@@ -2092,6 +2273,7 @@ interface MarketingRouteChildren {
   MarketingWebsiteTrafficCheckerRoute: typeof MarketingWebsiteTrafficCheckerRoute
   MarketingWhyOpenseoRoute: typeof MarketingWhyOpenseoRoute
   MarketingIndexRoute: typeof MarketingIndexRoute
+  MarketingCareersHeadOfSeoAndEducationRoute: typeof MarketingCareersHeadOfSeoAndEducationRoute
   MarketingFeaturesAiBrandVisibilityRoute: typeof MarketingFeaturesAiBrandVisibilityRoute
   MarketingFeaturesAiSearchPromptsRoute: typeof MarketingFeaturesAiSearchPromptsRoute
   MarketingFeaturesBacklinkCheckerRoute: typeof MarketingFeaturesBacklinkCheckerRoute
@@ -2102,12 +2284,14 @@ interface MarketingRouteChildren {
   MarketingFeaturesRankTrackingRoute: typeof MarketingFeaturesRankTrackingRoute
   MarketingFeaturesSavedKeywordsRoute: typeof MarketingFeaturesSavedKeywordsRoute
   MarketingFeaturesSiteAuditRoute: typeof MarketingFeaturesSiteAuditRoute
+  MarketingCareersIndexRoute: typeof MarketingCareersIndexRoute
   MarketingFeaturesIndexRoute: typeof MarketingFeaturesIndexRoute
   MarketingLibraryIndexRoute: typeof MarketingLibraryIndexRoute
   MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute: typeof MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute
   MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRoute: typeof MarketingLibraryAiAgentSeoRunSeoFromYourAiAssistantRoute
   MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute: typeof MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute
   MarketingLibraryAiAgentSeoWhatToAutomateRoute: typeof MarketingLibraryAiAgentSeoWhatToAutomateRoute
+  MarketingLibraryAiVisibilityAeoPlaybookRoute: typeof MarketingLibraryAiVisibilityAeoPlaybookRoute
   MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute: typeof MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute
   MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute: typeof MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute
   MarketingLibraryCompetitiveAnalysisFindYourRealCompetitorsRoute: typeof MarketingLibraryCompetitiveAnalysisFindYourRealCompetitorsRoute
@@ -2132,6 +2316,7 @@ interface MarketingRouteChildren {
   MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute: typeof MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute
   MarketingSeoReportRTokenRoute: typeof MarketingSeoReportRTokenRoute
   MarketingLibraryAiAgentSeoIndexRoute: typeof MarketingLibraryAiAgentSeoIndexRoute
+  MarketingLibraryAiVisibilityIndexRoute: typeof MarketingLibraryAiVisibilityIndexRoute
   MarketingLibraryCompetitiveAnalysisIndexRoute: typeof MarketingLibraryCompetitiveAnalysisIndexRoute
   MarketingLibraryKeywordResearchIndexRoute: typeof MarketingLibraryKeywordResearchIndexRoute
   MarketingLibraryLinkBuildingIndexRoute: typeof MarketingLibraryLinkBuildingIndexRoute
@@ -2147,6 +2332,7 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingBacklinkCheckerRoute: MarketingBacklinkCheckerRoute,
   MarketingCompetitorAnalysisRoute: MarketingCompetitorAnalysisRoute,
   MarketingCompetitorKeywordFinderRoute: MarketingCompetitorKeywordFinderRoute,
+  MarketingDaPaCheckerRoute: MarketingDaPaCheckerRoute,
   MarketingDomainAgeCheckerRoute: MarketingDomainAgeCheckerRoute,
   MarketingGoogleSearchConsoleMcpRoute: MarketingGoogleSearchConsoleMcpRoute,
   MarketingKeywordGeneratorRoute: MarketingKeywordGeneratorRoute,
@@ -2168,6 +2354,8 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingWebsiteTrafficCheckerRoute: MarketingWebsiteTrafficCheckerRoute,
   MarketingWhyOpenseoRoute: MarketingWhyOpenseoRoute,
   MarketingIndexRoute: MarketingIndexRoute,
+  MarketingCareersHeadOfSeoAndEducationRoute:
+    MarketingCareersHeadOfSeoAndEducationRoute,
   MarketingFeaturesAiBrandVisibilityRoute:
     MarketingFeaturesAiBrandVisibilityRoute,
   MarketingFeaturesAiSearchPromptsRoute: MarketingFeaturesAiSearchPromptsRoute,
@@ -2179,6 +2367,7 @@ const MarketingRouteChildren: MarketingRouteChildren = {
   MarketingFeaturesRankTrackingRoute: MarketingFeaturesRankTrackingRoute,
   MarketingFeaturesSavedKeywordsRoute: MarketingFeaturesSavedKeywordsRoute,
   MarketingFeaturesSiteAuditRoute: MarketingFeaturesSiteAuditRoute,
+  MarketingCareersIndexRoute: MarketingCareersIndexRoute,
   MarketingFeaturesIndexRoute: MarketingFeaturesIndexRoute,
   MarketingLibraryIndexRoute: MarketingLibraryIndexRoute,
   MarketingLibraryAiAgentSeoHumanInTheLoopContentRoute:
@@ -2189,6 +2378,8 @@ const MarketingRouteChildren: MarketingRouteChildren = {
     MarketingLibraryAiAgentSeoSkillsMemoryAndTheTraceRoute,
   MarketingLibraryAiAgentSeoWhatToAutomateRoute:
     MarketingLibraryAiAgentSeoWhatToAutomateRoute,
+  MarketingLibraryAiVisibilityAeoPlaybookRoute:
+    MarketingLibraryAiVisibilityAeoPlaybookRoute,
   MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute:
     MarketingLibraryCompetitiveAnalysisBacklinkGapAnalysisRoute,
   MarketingLibraryCompetitiveAnalysisCompetitorTrafficEstimatesRoute:
@@ -2235,6 +2426,8 @@ const MarketingRouteChildren: MarketingRouteChildren = {
     MarketingLibrarySiteAuditTechnicalSeoAuditChecklistRoute,
   MarketingSeoReportRTokenRoute: MarketingSeoReportRTokenRoute,
   MarketingLibraryAiAgentSeoIndexRoute: MarketingLibraryAiAgentSeoIndexRoute,
+  MarketingLibraryAiVisibilityIndexRoute:
+    MarketingLibraryAiVisibilityIndexRoute,
   MarketingLibraryCompetitiveAnalysisIndexRoute:
     MarketingLibraryCompetitiveAnalysisIndexRoute,
   MarketingLibraryKeywordResearchIndexRoute:
@@ -2267,9 +2460,14 @@ const rootRouteChildren: RootRouteChildren = {
   MarketingRoute: MarketingRouteWithChildren,
   AgentSetupDottxtRoute: AgentSetupDottxtRoute,
   BlogsRoute: BlogsRouteWithChildren,
+  Char91DotwellKnownChar93OauthProtectedResourceRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute:
+    Char91DotwellKnownChar93PoppyChar91DotChar93jsonRoute,
   ApiBacklinkCheckRoute: ApiBacklinkCheckRoute,
   ApiCompetitorAnalysisRoute: ApiCompetitorAnalysisRoute,
   ApiCompetitorKeywordFinderRoute: ApiCompetitorKeywordFinderRoute,
+  ApiDaPaCheckerRoute: ApiDaPaCheckerRoute,
   ApiDomainAgeCheckerRoute: ApiDomainAgeCheckerRoute,
   ApiEventRoute: ApiEventRoute,
   ApiKeywordGeneratorRoute: ApiKeywordGeneratorRoute,
@@ -2285,6 +2483,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuidesSplatRoute: GuidesSplatRoute,
   JsMetaDotjsRoute: JsMetaDotjsRoute,
   JsScriptDotjsRoute: JsScriptDotjsRoute,
+  RSlugRoute: RSlugRoute,
   DocsIndexRoute: DocsIndexRoute,
   GuidesIndexRoute: GuidesIndexRoute,
 }

@@ -1,3 +1,4 @@
+import { canWorkInProjects } from "@/lib/org-permissions";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { AppError } from "@/server/lib/errors";
 import { buildBillingCustomer, type ToolContext } from "@/server/mcp/context";
@@ -33,7 +34,7 @@ async function requireProjectAccess(
       ? await AuthRepository.getMembership(auth.userId, organizationId)
       : null;
     const projectAuth =
-      organizationId && membership
+      organizationId && membership && canWorkInProjects(membership.role)
         ? {
             ...auth,
             organizationId,
@@ -80,14 +81,20 @@ async function requireProjectAccess(
 
 type McpProjectAuthContext = Awaited<ReturnType<typeof requireProjectAccess>>;
 
+// Only this wrapper can supply the marker the registry requires on project tools.
+const projectAccess = Symbol("withMcpProjectAuth");
+export type ProjectAuthorized = { [projectAccess]: true };
+
 export function withMcpProjectAuth<TArgs extends ProjectScopedArgs, TResult>(
   handler: (
     args: TArgs,
     context: McpProjectAuthContext,
   ) => Promise<TResult> | TResult,
 ) {
-  return async (args: TArgs, toolContext: ToolContext) => {
+  const wrapped = async (args: TArgs, toolContext: ToolContext) => {
     const context = await requireProjectAccess(toolContext, args.projectId);
     return handler(args, context);
   };
+  wrapped[projectAccess] = true as const;
+  return wrapped;
 }

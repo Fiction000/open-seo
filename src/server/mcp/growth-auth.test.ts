@@ -36,6 +36,11 @@ const validConfig = {
   ]),
 };
 
+const selectorRequest = (claims: Record<string, unknown>) =>
+  new Request("https://seo.katot.dev/mcp", {
+    headers: { "cf-access-jwt-assertion": selectorToken(claims) },
+  });
+
 describe("growth automation auth boundary", () => {
   it("allows only the 51 approved growth tools and denies destructive, sharing, scheduling, and tracking tools", async () => {
     const { GROWTH_MCP_ALLOWED_TOOLS } = await import("./growth-auth");
@@ -100,11 +105,7 @@ describe("growth automation auth boundary", () => {
   });
 
   it("selects only tokens matching a valid enabled, non-colliding personal config", () => {
-    const req = (claims: Record<string, unknown>) =>
-      new Request("https://seo.katot.dev/mcp", {
-        headers: { "cf-access-jwt-assertion": selectorToken(claims) },
-      });
-    const personal = req({
+    const personal = selectorRequest({
       aud: "growth-audience",
       common_name: validConfig.MCP_GROWTH_CLIENT_ID,
     });
@@ -123,7 +124,7 @@ describe("growth automation auth boundary", () => {
       expect(isGrowthAutomationCandidate(personal, bad)).toBe(false);
     expect(
       isGrowthAutomationCandidate(
-        req({ aud: "other", common_name: "human" }),
+        selectorRequest({ aud: "other", common_name: "human" }),
         validConfig,
       ),
     ).toBe(false);
