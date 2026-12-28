@@ -16,8 +16,6 @@ import { buildConnectGscUrl, buildDashboardUrl } from "@/server/mcp/urls";
 import {
   RESEARCH_LOG_SUMMARY_MAX_CHARS,
   updateProjectContextSchema,
-  type ContextAuthor,
-  type ProjectContextUpdate,
 } from "@/types/schemas/projectContext";
 
 // Both tools return the whole context, so they share one output shape. Every
@@ -38,7 +36,7 @@ const contextOutputSchema = z
   })
   .passthrough();
 
-const contextPath = (projectId: string) => `/p/${projectId}/context`;
+const contextPath = (projectId: string) => `/p/${projectId}/settings/context`;
 
 const RECENT_REPORTS = 5;
 
@@ -76,11 +74,7 @@ export const getProjectContextTool = {
         skill: report.skill,
         updatedAt: report.updatedAt,
       }));
-      const gscConnectUrl = buildConnectGscUrl(
-        context.baseUrl,
-        args.projectId,
-        Boolean(context.auth.guestClaimToken),
-      );
+      const gscConnectUrl = buildConnectGscUrl(context.baseUrl, args.projectId);
       const ga4ConnectUrl = buildDashboardUrl(
         context.baseUrl,
         `/p/${args.projectId}/settings/integrations`,
@@ -141,74 +135,64 @@ const updateInputSchema = {
   ),
 } as const;
 
-/**
- * Sam writes through this exact tool (adapted in samChatTools), so the author
- * recorded on every row is the one difference between the two callers — a
- * parameter here instead of a second write path that could drift.
- */
-export function buildUpdateProjectContextTool(author: ContextAuthor) {
-  return {
-    name: "update_project_context",
-    config: {
-      title: "Update project context",
-      description:
-        "Add, edit, or delete entries in a project's shared memory, which the app, Sam, and other agents all read. Sections are prose (~4,000 characters max), competitors and key pages are curated shortlists (100 max each), and appendResearchLog records research already bought. Confirm facts with the user before storing them. Uses no credits. Call get_project_context first to find entries to remove; for report templates, use save_report_template.",
-      inputSchema: updateInputSchema,
-      outputSchema: contextOutputSchema,
-      annotations: {
-        readOnlyHint: false,
-        openWorldHint: false,
-        // The op union includes section/competitor/key-page/log deletions.
-        destructiveHint: true,
-      },
+export const updateProjectContextTool = {
+  name: "update_project_context",
+  config: {
+    title: "Update project context",
+    description:
+      "Add, edit, or delete entries in a project's shared memory, which the app and connected agents read. Sections are prose (~4,000 characters max), competitors and key pages are curated shortlists (100 max each), and appendResearchLog records research already bought. Confirm facts with the user before storing them. Uses no credits. Call get_project_context first to find entries to remove; for report templates, use save_report_template.",
+    inputSchema: updateInputSchema,
+    outputSchema: contextOutputSchema,
+    annotations: {
+      readOnlyHint: false,
+      openWorldHint: false,
+      // The op union includes section/competitor/key-page/log deletions.
+      destructiveHint: true,
     },
-    handler: withMcpProjectAuth(
-      async (args: z.infer<z.ZodObject<typeof updateInputSchema>>, context) => {
-        const projectContext = await ProjectContextService.applyContextUpdates(
-          args.projectId,
-          args.updates,
-          author,
-        );
-        // The service shortens these; the caller is told, not left to find a
-        // cut-off entry later.
-        const shortenedSummaries = args.updates.flatMap((update) =>
-          "appendResearchLog" in update &&
-          update.appendResearchLog.summary.length >
-            RESEARCH_LOG_SUMMARY_MAX_CHARS
-            ? [update.appendResearchLog.summary.length]
-            : [],
-        );
-        return mcpResponse({
-          // Echoing the whole context back — the same digest the read tool
-          // returns — is both the confirmation and the caller's next read, so
-          // there is no second description of the patch ops to drift from them.
-          text: [
-            `Updated project context (${args.updates.length} change(s)).`,
-            ...shortenedSummaries.map(
-              (length) =>
-                `Research-log summary shortened from ${length.toLocaleString("en-US")} characters to fit the ${RESEARCH_LOG_SUMMARY_MAX_CHARS.toLocaleString("en-US")}-character limit; the entry was saved.`,
-            ),
-            "",
-            ProjectContextService.renderProjectContextMarkdown(projectContext),
-          ].join("\n"),
-          meta: buildProjectMeta(
-            context,
-            args.projectId,
-            contextPath(args.projectId),
+  },
+  handler: withMcpProjectAuth(
+    async (args: z.infer<z.ZodObject<typeof updateInputSchema>>, context) => {
+      const projectContext = await ProjectContextService.applyContextUpdates(
+        args.projectId,
+        args.updates,
+        context.auth.source ?? "mcp",
+      );
+      // The service shortens these; the caller is told, not left to find a
+      // cut-off entry later.
+      const shortenedSummaries = args.updates.flatMap((update) =>
+        "appendResearchLog" in update &&
+        update.appendResearchLog.summary.length > RESEARCH_LOG_SUMMARY_MAX_CHARS
+          ? [update.appendResearchLog.summary.length]
+          : [],
+      );
+      return mcpResponse({
+        // Echoing the whole context back — the same digest the read tool
+        // returns — is both the confirmation and the caller's next read, so
+        // there is no second description of the patch ops to drift from them.
+        text: [
+          `Updated project context (${args.updates.length} change(s)).`,
+          ...shortenedSummaries.map(
+            (length) =>
+              `Research-log summary shortened from ${length.toLocaleString("en-US")} characters to fit the ${RESEARCH_LOG_SUMMARY_MAX_CHARS.toLocaleString("en-US")}-character limit; the entry was saved.`,
           ),
-          structuredContent: {
-            ...projectContext,
-            ...(shortenedSummaries.length > 0 && {
-              shortenedResearchLogSummaries: shortenedSummaries.length,
-            }),
-          },
-        });
-      },
-    ),
-  };
-}
-
-export const updateProjectContextTool = buildUpdateProjectContextTool("mcp");
+          "",
+          ProjectContextService.renderProjectContextMarkdown(projectContext),
+        ].join("\n"),
+        meta: buildProjectMeta(
+          context,
+          args.projectId,
+          contextPath(args.projectId),
+        ),
+        structuredContent: {
+          ...projectContext,
+          ...(shortenedSummaries.length > 0 && {
+            shortenedResearchLogSummaries: shortenedSummaries.length,
+          }),
+        },
+      });
+    },
+  ),
+};
 
 const nonBlankText = (max: number) => z.string().trim().min(1).max(max);
 const personalUpdateSchema = z.union([
@@ -275,12 +259,4 @@ export const personalUpdateProjectContextTool = {
       destructiveHint: false,
     },
   },
-  handler: async (
-    args: z.infer<typeof personalUpdateInputSchema>,
-    context: Parameters<typeof updateProjectContextTool.handler>[1],
-  ) =>
-    updateProjectContextTool.handler(
-      args as { projectId: string; updates: ProjectContextUpdate[] },
-      context,
-    ),
 };

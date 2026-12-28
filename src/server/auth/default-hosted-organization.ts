@@ -72,7 +72,7 @@ type ActiveHostedOrganization = {
   role: string;
 };
 
-async function findExistingActiveOrganization(
+export async function findExistingActiveOrganization(
   userId: string,
 ): Promise<ActiveHostedOrganization | null> {
   const lastActiveOrganizationId =

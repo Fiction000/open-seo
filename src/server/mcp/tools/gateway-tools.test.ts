@@ -17,7 +17,7 @@ vi.mock("cloudflare:workers", () => ({
   env: {},
   waitUntil: mocks.waitUntil,
 }));
-vi.mock("@/server/lib/dataforseo/appendix", () => ({
+vi.mock("@/server/lib/dataforseo", () => ({
   fetchUserData: mocks.fetchUserData,
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({

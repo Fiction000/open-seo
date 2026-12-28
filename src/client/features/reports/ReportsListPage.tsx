@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { useMemo, useState } from "react";
 import { sort as sortRows } from "remeda";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -30,7 +31,7 @@ import { listReports, type ReportListItem } from "@/serverFunctions/reports";
 import { REPORT_APP_LIST_LIMIT } from "@/types/schemas/reports";
 import { DeleteReportDialog } from "./dialogs";
 import { fullDate, reportKind } from "./format";
-import { ReportsLoading, ReportsStart } from "./ListStates";
+import { ReportsStart } from "./ListStates";
 import { RetryButton } from "./parts";
 import { formatCreatedBy, reportsQueryKey, useDeleteReport } from "./shared";
 
@@ -38,6 +39,7 @@ import { formatCreatedBy, reportsQueryKey, useDeleteReport } from "./shared";
 const FILTER_FROM = 8;
 
 export function ReportsListPage({ projectId }: { projectId: string }) {
+  const readOnly = useReadOnly();
   const [pendingDelete, setPendingDelete] = useState<ReportListItem | null>(
     null,
   );
@@ -55,9 +57,7 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
   const reports = reportsQuery.data?.reports;
 
   let body;
-  if (reportsQuery.isPending) {
-    body = <ReportsLoading />;
-  } else if (!reports) {
+  if (!reports && !reportsQuery.isPending) {
     body = (
       <Panel>
         <SectionMessage
@@ -75,17 +75,24 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
         </SectionMessage>
       </Panel>
     );
-  } else if (reports.length === 0) {
-    body = <ReportsStart projectId={projectId} />;
+  } else if (reports?.length === 0) {
+    body = readOnly ? (
+      <Panel>
+        <SectionMessage title="No reports yet" />
+      </Panel>
+    ) : (
+      <ReportsStart projectId={projectId} />
+    );
   } else {
     body = (
       <ReportsPanel
         projectId={projectId}
-        reports={reports}
+        reports={reports ?? []}
+        loading={reportsQuery.isPending}
         refetchError={reportsQuery.isError ? reportsQuery.error : null}
         refetching={reportsQuery.isFetching}
         onRetry={() => void reportsQuery.refetch()}
-        onDelete={setPendingDelete}
+        onDelete={readOnly ? undefined : setPendingDelete}
       />
     );
   }
@@ -96,23 +103,29 @@ export function ReportsListPage({ projectId }: { projectId: string }) {
         head={
           <PageHead
             title="Reports"
-            description="What your agents found, written up as reports you can read, share and print."
+            description={
+              readOnly
+                ? "View and export reports saved for this project."
+                : "What your agents found, written up as reports you can read, share and print."
+            }
             actions={
-              <Link
-                className="o-btn o-btn-secondary"
-                to="/p/$projectId/reports/templates"
-                params={{ projectId }}
-              >
-                <LayoutIcon aria-hidden />
-                Templates
-              </Link>
+              !readOnly && (
+                <Link
+                  className="o-btn o-btn-secondary"
+                  to="/p/$projectId/reports/templates"
+                  params={{ projectId }}
+                >
+                  <LayoutIcon aria-hidden />
+                  Templates
+                </Link>
+              )
             }
           />
         }
       >
         {body}
       </PageFrame>
-      {pendingDelete ? (
+      {!readOnly && pendingDelete ? (
         <DeleteReportDialog
           title={pendingDelete.title}
           pending={deleteMutation.isPending}
@@ -137,6 +150,7 @@ const sorters: Record<
 function ReportsPanel({
   projectId,
   reports,
+  loading,
   refetchError,
   refetching,
   onRetry,
@@ -144,10 +158,11 @@ function ReportsPanel({
 }: {
   projectId: string;
   reports: ReportListItem[];
+  loading: boolean;
   refetchError: unknown;
   refetching: boolean;
   onRetry: () => void;
-  onDelete: (report: ReportListItem) => void;
+  onDelete?: (report: ReportListItem) => void;
 }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -264,15 +279,22 @@ function ReportsPanel({
         id="reports-title"
         title="All reports"
         count={
-          filtered
-            ? `${fmtInt(rows.length)} of ${fmtInt(reports.length)}`
-            : fmtInt(reports.length)
+          loading
+            ? undefined
+            : filtered
+              ? `${fmtInt(rows.length)} of ${fmtInt(reports.length)}`
+              : fmtInt(reports.length)
         }
       >
         {reports.length > FILTER_FROM ? (
           <FilterField value={query} onChange={setQuery} />
         ) : null}
       </PanelHead>
+      {loading ? (
+        <p className="o-sr" role="status">
+          Loading reports
+        </p>
+      ) : null}
       {refetchError ? (
         <div className="o-error-strip" role="alert">
           <WarningIcon aria-hidden />
@@ -283,7 +305,7 @@ function ReportsPanel({
           <RetryButton pending={refetching} onClick={onRetry} />
         </div>
       ) : null}
-      {rows.length === 0 ? (
+      {!loading && rows.length === 0 ? (
         <SectionMessage
           icon={MagnifyingGlassMinusIcon}
           title={`No reports match “${query.trim()}”`}
@@ -300,6 +322,7 @@ function ReportsPanel({
         />
       ) : (
         <DataGrid
+          loading={loading ? 5 : false}
           label="Reports"
           columns={columns}
           rows={rows}
@@ -325,15 +348,17 @@ function ReportsPanel({
               >
                 <ArrowSquareOutIcon aria-hidden />
               </a>
-              <button
-                type="button"
-                className="o-btn o-btn-quiet o-sm o-icon-btn"
-                aria-label={`Delete ${report.title}`}
-                title="Delete"
-                onClick={() => onDelete(report)}
-              >
-                <TrashIcon aria-hidden />
-              </button>
+              {onDelete && (
+                <button
+                  type="button"
+                  className="o-btn o-btn-quiet o-sm o-icon-btn"
+                  aria-label={`Delete ${report.title}`}
+                  title="Delete"
+                  onClick={() => onDelete(report)}
+                >
+                  <TrashIcon aria-hidden />
+                </button>
+              )}
             </>
           )}
         />

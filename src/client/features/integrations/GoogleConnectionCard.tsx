@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import * as React from "react";
 import {
   useMutation,
@@ -7,8 +8,9 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { Btn, ConfirmAction, Panel } from "@/client/components/optic";
+import { Btn, Panel, SectionMessage } from "@/client/components/optic";
 import { GoogleConnectedState } from "@/client/features/integrations/GoogleConnectedState";
+import { GoogleDisconnectConfirm } from "@/client/features/integrations/GoogleDisconnectConfirm";
 import { GoogleLinkErrorAlert } from "@/client/features/integrations/GoogleLinkErrorAlert";
 import { GoogleOAuthSetupWarning } from "@/client/features/integrations/GoogleOAuthSetupWarning";
 import { GoogleProjectEmptyState } from "@/client/features/integrations/GoogleProjectEmptyState";
@@ -19,6 +21,7 @@ import {
 import {
   googleConnectionOptions,
   googleProviders,
+  refreshGoogleConnection,
   type GoogleConnection,
   type GoogleProvider,
 } from "@/client/features/integrations/googleProviders";
@@ -30,14 +33,35 @@ import { cn } from "cn";
  * Connects one project to Search Console or Google Analytics: link a Google
  * account, pick a property, change it, or disconnect.
  */
-export function GoogleConnectionCard({
+export function GoogleConnectionCard(
+  props: React.ComponentProps<typeof ConnectionControls>,
+) {
+  if (useReadOnly()) {
+    return (
+      <Panel>
+        <SectionMessage
+          title={`${googleProviders[props.provider].name} isn’t connected`}
+        >
+          Reports will appear here once an admin connects this project.
+        </SectionMessage>
+      </Panel>
+    );
+  }
+  return <ConnectionControls {...props} />;
+}
+
+function ConnectionControls({
   provider,
   projectId,
   onDismiss,
+  dismissLabel = "Dismiss",
   dismissing = false,
   prominent,
   start,
   footer,
+  startPicking: openPicker,
+  onDone,
+  bare,
 }: {
   provider: GoogleProvider;
   projectId: string;
@@ -49,7 +73,15 @@ export function GoogleConnectionCard({
   footer?: React.ReactNode;
   /** Adds a Dismiss button while the project is not connected. */
   onDismiss?: () => void;
+  /** The Dismiss button's text, such as "Back" when it returns to a choice. */
+  dismissLabel?: string;
   dismissing?: boolean;
+  /** Opens straight into picking a property, to change the connection. */
+  startPicking?: boolean;
+  /** Called once a property is saved, or the picker is cancelled. */
+  onDone?: () => void;
+  /** Only the body, for a dialog that gives its own title. */
+  bare?: boolean;
 }) {
   const config = googleProviders[provider];
   const { Logo } = config;
@@ -57,6 +89,7 @@ export function GoogleConnectionCard({
   const { picking, setPicking, linkAccount, linking } = useGooglePickerResume(
     provider,
     projectId,
+    openPicker,
   );
   const [selection, setSelection] =
     React.useState<GooglePickerSelection | null>(null);
@@ -103,10 +136,7 @@ export function GoogleConnectionCard({
   }, [savedSelection, selection, picking, connected]);
 
   const afterChange = () => {
-    queryClient.removeQueries({ queryKey: accountsKey });
-    void queryClient.invalidateQueries({ queryKey: connectionKey });
-    for (const queryKey of config.dependentKeys(projectId))
-      void queryClient.invalidateQueries({ queryKey });
+    refreshGoogleConnection(queryClient, provider, projectId);
     setPicking(false);
   };
   const setPropertyMutation = useMutation({
@@ -121,6 +151,7 @@ export function GoogleConnectionCard({
       );
       toast.success(`${config.name} connected`);
       afterChange();
+      onDone?.();
     },
   });
   const disconnectMutation = useMutation({
@@ -148,7 +179,7 @@ export function GoogleConnectionCard({
       onClick={onDismiss}
       disabled={dismissing || changingConnection}
     >
-      Dismiss
+      {dismissLabel}
     </Btn>
   ) : null;
   const handleConnect = () => void linkAccount(window.location.href);
@@ -159,6 +190,139 @@ export function GoogleConnectionCard({
     setPicking(true);
   };
   const changeError = setPropertyMutation.error ?? disconnectMutation.error;
+
+  const body = (
+    <div className="o-ws-gcard-body">
+      <GoogleLinkErrorAlert provider={provider} />
+      {connectionQuery.isPending ? (
+        <div
+          role="status"
+          aria-label="Loading connection"
+          className="o-ws-gcard-wait"
+        >
+          <span className="o-ghost" style={{ width: "62%" }} />
+          <span className="o-ghost" style={{ width: 120, height: 28 }} />
+        </div>
+      ) : connectionUnavailable ? (
+        <div className="o-ws-note o-ws-note-bad" role="alert">
+          <span className="o-ws-note-text">
+            {getStandardErrorMessage(
+              connectionQuery.error,
+              "Couldn't check this project's connection.",
+            )}
+          </span>
+          <span className="o-ws-note-action">
+            <Btn
+              variant="quiet"
+              size="sm"
+              icon={<ArrowClockwiseIcon aria-hidden />}
+              pending={connectionQuery.isFetching}
+              onClick={() => void connectionQuery.refetch()}
+            >
+              Retry
+            </Btn>
+          </span>
+        </div>
+      ) : needsGoogleOAuthSetup ? (
+        <>
+          <GoogleOAuthSetupWarning
+            integrationName={config.name}
+            docsUrl={config.docsUrl}
+          />
+          <CardActions>{dismissButton}</CardActions>
+        </>
+      ) : connected && !picking ? (
+        <GoogleConnectedState
+          property={connection?.property ?? ""}
+          detail={connection?.propertyDetail}
+          canManageAccounts={hasGrant}
+          email={connection?.connectedByEmail}
+          onChange={startPicking}
+          onDisconnect={() => {
+            setPropertyMutation.reset();
+            setConfirmingDisconnect(true);
+          }}
+          disconnecting={disconnectMutation.isPending}
+          disabled={linking}
+          canManage={canManage}
+        />
+      ) : showPicker ? (
+        <fieldset disabled={changingConnection} className="o-ws-gcard-picker">
+          <GooglePropertyPicker
+            provider={provider}
+            readOnly={!canManage}
+            linking={linking}
+            loading={accountsQuery.isLoading}
+            error={accountsQuery.isError}
+            accounts={accounts}
+            selection={selection}
+            onSelect={setSelection}
+            onSave={() => selection && setPropertyMutation.mutate(selection)}
+            saving={setPropertyMutation.isPending}
+            actions={
+              <>
+                <Btn
+                  variant="quiet"
+                  size="sm"
+                  disabled={setPropertyMutation.isPending}
+                  onClick={() => {
+                    setPicking(false);
+                    setSelection(null);
+                    setPropertyMutation.reset();
+                    onDone?.();
+                  }}
+                >
+                  Cancel
+                </Btn>
+                {connected || bare ? null : dismissButton}
+              </>
+            }
+            onRetry={() => void accountsQuery.refetch()}
+            onReconnect={handleConnect}
+          />
+        </fieldset>
+      ) : (
+        <GoogleProjectEmptyState
+          name={config.name}
+          pitch={prominent ? config.pitch : undefined}
+          start={start}
+          hasGrant={hasGrant}
+          canManage={canManage}
+          disabled={linking}
+          onLink={handleConnect}
+          onChoose={startPicking}
+        >
+          {dismissButton}
+        </GoogleProjectEmptyState>
+      )}
+      {connectionUnavailable ? (
+        <CardActions>{dismissButton}</CardActions>
+      ) : null}
+      <ConnectionChangeError error={changeError} />
+      {connectionQuery.isSuccess && !needsGoogleOAuthSetup && !canManage ? (
+        <p className="o-ws-gcard-hint">
+          Ask an organization owner or admin to change this project&rsquo;s
+          connection.
+        </p>
+      ) : null}
+    </div>
+  );
+  const confirm = (
+    <GoogleDisconnectConfirm
+      open={confirmingDisconnect}
+      name={config.name}
+      pending={disconnectMutation.isPending}
+      onClose={() => setConfirmingDisconnect(false)}
+      onConfirm={() => disconnectMutation.mutate()}
+    />
+  );
+  if (bare)
+    return (
+      <div className="o-ws-gcard o-ws-gcard-bare">
+        {body}
+        {confirm}
+      </div>
+    );
 
   return (
     <Panel
@@ -181,129 +345,9 @@ export function GoogleConnectionCard({
           setupRequired={needsGoogleOAuthSetup}
         />
       </header>
-      <div className="o-ws-gcard-body">
-        <GoogleLinkErrorAlert provider={provider} />
-        {connectionQuery.isPending ? (
-          <div
-            role="status"
-            aria-label="Loading connection"
-            className="o-ws-gcard-wait"
-          >
-            <span className="o-ghost" style={{ width: "62%" }} />
-            <span className="o-ghost" style={{ width: 120, height: 28 }} />
-          </div>
-        ) : connectionUnavailable ? (
-          <div className="o-ws-note o-ws-note-bad" role="alert">
-            <span className="o-ws-note-text">
-              {getStandardErrorMessage(
-                connectionQuery.error,
-                "Couldn't check this project's connection.",
-              )}
-            </span>
-            <span className="o-ws-note-action">
-              <Btn
-                variant="quiet"
-                size="sm"
-                icon={<ArrowClockwiseIcon aria-hidden />}
-                pending={connectionQuery.isFetching}
-                onClick={() => void connectionQuery.refetch()}
-              >
-                Retry
-              </Btn>
-            </span>
-          </div>
-        ) : needsGoogleOAuthSetup ? (
-          <>
-            <GoogleOAuthSetupWarning
-              integrationName={config.name}
-              docsUrl={config.docsUrl}
-            />
-            <CardActions>{dismissButton}</CardActions>
-          </>
-        ) : connected && !picking ? (
-          <GoogleConnectedState
-            property={connection?.property ?? ""}
-            detail={connection?.propertyDetail}
-            canManageAccounts={hasGrant}
-            email={connection?.connectedByEmail}
-            onChange={startPicking}
-            onDisconnect={() => {
-              setPropertyMutation.reset();
-              setConfirmingDisconnect(true);
-            }}
-            disconnecting={disconnectMutation.isPending}
-            disabled={linking}
-            canManage={canManage}
-          />
-        ) : showPicker ? (
-          <fieldset disabled={changingConnection} className="o-ws-gcard-picker">
-            <GooglePropertyPicker
-              provider={provider}
-              readOnly={!canManage}
-              linking={linking}
-              loading={accountsQuery.isLoading}
-              error={accountsQuery.isError}
-              accounts={accounts}
-              selection={selection}
-              onSelect={setSelection}
-              onSave={() => selection && setPropertyMutation.mutate(selection)}
-              saving={setPropertyMutation.isPending}
-              actions={
-                <>
-                  <Btn
-                    variant="quiet"
-                    size="sm"
-                    disabled={setPropertyMutation.isPending}
-                    onClick={() => {
-                      setPicking(false);
-                      setSelection(null);
-                      setPropertyMutation.reset();
-                    }}
-                  >
-                    Cancel
-                  </Btn>
-                  {connected ? null : dismissButton}
-                </>
-              }
-              onRetry={() => void accountsQuery.refetch()}
-              onReconnect={handleConnect}
-            />
-          </fieldset>
-        ) : (
-          <GoogleProjectEmptyState
-            name={config.name}
-            pitch={prominent ? config.pitch : undefined}
-            start={start}
-            hasGrant={hasGrant}
-            canManage={canManage}
-            disabled={linking}
-            onLink={handleConnect}
-            onChoose={startPicking}
-          >
-            {dismissButton}
-          </GoogleProjectEmptyState>
-        )}
-        <ConnectionChangeError error={changeError} />
-        {connectionQuery.isSuccess && !needsGoogleOAuthSetup && !canManage ? (
-          <p className="o-ws-gcard-hint">
-            Ask an organization owner or admin to change this project&rsquo;s
-            connection.
-          </p>
-        ) : null}
-      </div>
+      {body}
       {footer}
-      {confirmingDisconnect ? (
-        <ConfirmAction
-          title={`Disconnect ${config.name}?`}
-          confirmLabel="Disconnect"
-          pending={disconnectMutation.isPending}
-          onClose={() => setConfirmingDisconnect(false)}
-          onConfirm={() => disconnectMutation.mutate()}
-        >
-          This project stops showing {config.name} data. Your Google account
-          stays linked, so you can choose the property again any time.
-        </ConfirmAction>
-      ) : null}
+      {confirm}
     </Panel>
   );
 }

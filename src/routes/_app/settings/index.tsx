@@ -1,3 +1,4 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
@@ -6,11 +7,10 @@ import { ApiKeySettings } from "@/client/features/settings/ApiKeySettings";
 import { CurrencySetting } from "@/client/features/settings/CurrencySetting";
 import { DistanceUnitSetting } from "@/client/features/settings/DistanceUnitSetting";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
-import { ImportFromSelfHosted } from "@/client/features/every-app/ImportFromSelfHosted";
-import { MoveToEveryAppSettings } from "@/client/features/every-app/MoveToEveryAppSettings";
 import { DeleteAccountSettings } from "@/client/features/settings/DeleteAccountSettings";
 import { McpConnectionsSettings } from "@/client/features/settings/McpConnectionsSettings";
 import { PrivacySettings } from "@/client/features/settings/PrivacySettings";
+import { ProfileSettings } from "@/client/features/settings/ProfileSettings";
 import { Row, Section } from "@/client/features/settings/optic/layout";
 import { type ThemePreference, useThemePreference } from "@/client/lib/theme";
 import {
@@ -25,12 +25,15 @@ export const Route = createFileRoute("/_app/settings/")({
 });
 
 function PersonalSettings() {
+  const readOnly = useReadOnly();
   const isHosted = isHostedClientAuthMode();
-  // API keys need Better Auth accounts (hosted or the standalone Docker
-  // edition); the analytics choices only exist on hosted.
+  // A name and API keys need Better Auth accounts (hosted or the standalone
+  // Docker edition); the analytics choices only exist on hosted.
   const hasAccounts = usesBetterAuthClient();
   return (
     <>
+      {hasAccounts ? <ProfileSettings /> : null}
+
       <Section title="Appearance">
         <Row label="Theme">
           <ThemeSeg />
@@ -41,13 +44,9 @@ function PersonalSettings() {
 
       {isEveryAppClientAuthMode() ? <EveryAppSettings /> : null}
 
-      {isHosted ? <McpConnectionsSettings /> : null}
+      {isHosted && !readOnly ? <McpConnectionsSettings /> : null}
 
-      {hasAccounts ? <ApiKeySettings /> : null}
-
-      {isHosted || isEveryAppClientAuthMode() ? null : (
-        <MoveToEveryAppSettings />
-      )}
+      {hasAccounts && !readOnly ? <ApiKeySettings /> : null}
 
       {isHosted ? (
         <PrivacySettings />
@@ -94,8 +93,6 @@ function ThemeSeg() {
   );
 }
 
-// Behind an Every App gateway, which owns the account, the team and the AI
-// connections: say so, link back, and take a move from a self-hosted install.
 function EveryAppSettings() {
   const { data: account } = useQuery(everyAppAccountQueryOptions());
   return (
@@ -110,7 +107,6 @@ function EveryAppSettings() {
           </a>
         ) : null}
       </Row>
-      <ImportFromSelfHosted />
     </Section>
   );
 }

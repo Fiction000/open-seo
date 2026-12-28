@@ -76,6 +76,18 @@ describe("withMcpProjectAuth", () => {
     );
   });
 
+  it("refuses a user-scoped call when the target organization grants only viewer access", async () => {
+    mocks.getMembership.mockResolvedValue({ role: "viewer" });
+    const handler = vi.fn();
+    await expect(
+      withMcpProjectAuth(handler)(
+        { projectId: "project_123" },
+        makeToolContext({ orgScope: "user", organizationId: "elsewhere" }),
+      ),
+    ).rejects.toThrow("FORBIDDEN");
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it("rejects a project the caller can't open, without calling the handler", async () => {
     mocks.getAccessibleProject.mockResolvedValue(null);
     const handler = vi.fn();

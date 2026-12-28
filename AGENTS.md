@@ -10,7 +10,6 @@
 - For new application-backed backend functionality, default to: TanStack server function → service → repository.
 - Keep schema changes, queries, and mutations compatible with both SQLite and Postgres.
 - Use idiomatic TypeScript. Use Zod to validate untrusted data and narrow runtime values at trust boundaries.
-- Prefer established project helpers and libraries over hand-rolled implementations.
 - Prefer idiomatic TanStack Query, Router, and Form patterns for server state, routing, and submitted forms.
 - shadcn components in `src/client/components/ui/` are built on Base UI, not Radix. Compose them with the `render` prop, not `asChild`.
 - Build app screens from Optic (`src/client/components/optic/README.md`: its rules, components and states). Before calling a screen done, run `node .agents/skills/design-pass/scripts/check.mjs` on it with the dev server up.
@@ -20,9 +19,9 @@
 
 OpenSEO also runs behind an Every App Gateway (`AUTH_MODE=everyapp`; how it works is in `docs/maintainers/every-app.md`).
 
-- Before running everyapp, read the everyapp skill. It lives in the platform checkout beside this repository, `../private-every-app/packages/cli/skills/everyapp/SKILL.md`; `everyapp create` copies it into new apps, and this port reads it from there.
+- Before running everyapp, read the everyapp skill. It ships with the installed CLI: `node_modules/everyapp/skills/everyapp/SKILL.md`.
 - Run the app with `pnpm dev:everyapp` (everyapp dev): both Workers behind a local gateway with a seeded dev user. The keys it needs locally go in `.dev.vars`, written by hand.
-- Deploy only through the Every App CLI: `pnpm everyapp install https://github.com/every-app/open-seo` from an Every App checkout (the npm CLI installed here cannot deploy). Never run `cf deploy` or `wrangler deploy` for this mode. `deploy:selfhost` is the other self-hosting path (`pnpm deploy` is the plain `wrangler deploy` of `wrangler.jsonc`) and `deploy:postgres` is app.openseo.so's production deploy; none of them is this one.
+- Deploy only through the Every App CLI: `pnpm everyapp install https://github.com/every-app/open-seo` from an Every App checkout (the npm CLI installed here cannot deploy). Never run `cf deploy` or `wrangler deploy` for this mode. `deploy:selfhost` is the other self-hosting path, `pnpm run deploy` applies the remote D1 migrations and builds before two `wrangler deploy`s (the audit Worker, then the app), and `deploy:prod` (`gh workflow run deploy-production.yml`) is app.openseo.so's production deploy; none of them is this one.
 - Declare resources (D1, KV, Durable Objects, Workflows, the audit Worker) and settings (`providers`, `capabilities`, `secrets`, each with its need and `why`) in `everyapp.config.ts`; `cloudflare.config.ts` builds the Workers from it.
 - The Gateway signs people in: read identity only through the SDK (`src/middleware/ensure-user/everyApp.ts`), never from a client-supplied header or cookie, and treat every route listed under `public` in `everyapp.config.ts` as open to the internet.
 
@@ -56,7 +55,7 @@ OpenSEO also runs behind an Every App Gateway (`AUTH_MODE=everyapp`; how it work
 - `docs/` (except `docs/maintainers/`) and `web/content/docs/` are public, user-facing documentation. Write only material that helps users understand, use, or self-host the product.
 - Do not put internal working notes, content briefs, drafts, asset-sourcing notes, implementation logs, or agent handoffs in those directories.
 - Use `docs/maintainers/` for engineering decisions, development workflows, and maintenance notes that should be shared and versioned. This directory is tracked in Git but is not part of the user-facing documentation site. Create notes only when requested or useful for future maintenance; never include secrets.
-- Write PR descriptions in the `simple-issue-description` format, with no validation logs or per-file changelog. Continue using the dedicated papercut log for repository friction.
+- Open PRs and write their descriptions with the `pull-request` skill, with no validation logs or per-file changelog. Use `simple-issue-description` for issues. Continue using the dedicated papercut log for repository friction.
 
 ## Log papercuts
 

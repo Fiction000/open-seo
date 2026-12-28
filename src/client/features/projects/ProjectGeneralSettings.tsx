@@ -12,6 +12,7 @@ import {
   aiTrackerQueryOptions,
   aiVisibilityKey,
 } from "@/client/features/ai-visibility/shared";
+import { EmbedSettings } from "@/client/features/embeds/EmbedSettings";
 import { ProjectMarketFields } from "@/client/features/projects/ProjectMarketFields";
 import {
   GhostRows,
@@ -79,6 +80,7 @@ export function ProjectGeneralSettings({ projectId }: { projectId: string }) {
       ) : null}
       {/* key resets the form's local state when switching between projects */}
       <GeneralSection key={project.id} project={project} />
+      <EmbedSettings projectId={project.id} />
       <ArchiveSection project={project} canArchive={projects.length > 1} />
     </>
   );
@@ -112,6 +114,26 @@ function GeneralSection({ project }: { project: ProjectSummary }) {
         },
       }),
     onSuccess: async (saved) => {
+      if (
+        saved.locationCode !== project.locationCode ||
+        saved.languageCode !== project.languageCode
+      ) {
+        // An omitted market in a search URL now means something different.
+        // Drop the in-memory results without automatically rerunning paid
+        // searches. The server checks the resolved market on disk restores.
+        for (const feature of [
+          "keywordResearch",
+          "serpAnalysis",
+          "domain-overview",
+          "domain-keywords",
+          "domain-pages",
+        ]) {
+          queryClient.removeQueries({ queryKey: [feature, project.id] });
+          queryClient.removeQueries({
+            queryKey: ["search-preview", feature, project.id],
+          });
+        }
+      }
       await queryClient.invalidateQueries({
         queryKey: projectsQueryOptions().queryKey,
       });

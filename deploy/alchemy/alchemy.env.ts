@@ -79,6 +79,10 @@ export const makeDataEnv = (stage: string, preserveSecrets: boolean) => ({
   ...(!preserveSecrets
     ? { DATAFORSEO_API_KEY: Config.redacted("DATAFORSEO_API_KEY") }
     : {}),
+  CLORO_API_KEY: optionalSecret("CLORO_API_KEY"),
+  MOZ_API_TOKEN: optionalSecret("MOZ_API_TOKEN"),
+  SERP_PROVIDER: optionalVar("SERP_PROVIDER"),
+  AI_VISIBILITY_PROVIDER: optionalVar("AI_VISIBILITY_PROVIDER"),
   BYPASS_EMAIL_VERIFICATION: optionalVar("BYPASS_EMAIL_VERIFICATION"),
   ...(!preserveSecrets
     ? { BETTER_AUTH_SECRET: secretForStage(stage, "BETTER_AUTH_SECRET") }
@@ -93,6 +97,8 @@ export const makeDataEnv = (stage: string, preserveSecrets: boolean) => ({
   ...(!preserveSecrets
     ? { OPENROUTER_API_KEY: secretForStage(stage, "OPENROUTER_API_KEY") }
     : {}),
+  OPENROUTER_BASE_URL: optionalVar("OPENROUTER_BASE_URL"),
+  AGENT_MODEL: optionalVar("AGENT_MODEL"),
   OPENROUTER_MODEL: optionalVar("OPENROUTER_MODEL"),
   CONTEXT_API_KEY: optionalSecret("CONTEXT_API_KEY"),
   ...(!preserveSecrets
@@ -121,6 +127,7 @@ export const makeDataEnv = (stage: string, preserveSecrets: boolean) => ({
   ),
   LOOPS_PRODUCT_UPDATES_LIST_ID: optionalVar("LOOPS_PRODUCT_UPDATES_LIST_ID"),
   POSTHOG_PUBLIC_KEY: optionalVar("POSTHOG_PUBLIC_KEY"),
+  POSTHOG_API_HOST: optionalVar("POSTHOG_API_HOST"),
   POSTHOG_HOST: optionalVar("POSTHOG_HOST"),
   ...(!preserveSecrets
     ? { TURNSTILE_SECRET_KEY: secretForStage(stage, "TURNSTILE_SECRET_KEY") }

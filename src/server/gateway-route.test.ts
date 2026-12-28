@@ -12,16 +12,6 @@ vi.mock("@tanstack/react-start/server", () => ({
   createStartHandler: () => async () => new Response("app"),
   defaultStreamHandler: vi.fn(),
 }));
-vi.mock("agents", () => ({ routeAgentRequest: vi.fn(async () => null) }));
-vi.mock("@/middleware/ensure-user/resolve", () => ({
-  resolveUserContextFromHeaders: vi.fn(),
-}));
-vi.mock("@/server/features/projects/repositories/ProjectRepository", () => ({
-  ProjectRepository: { getProjectForOrganization: vi.fn() },
-}));
-vi.mock("@/server/features/sam/SamSessionRepository", () => ({
-  SamSessionRepository: { getActiveSession: vi.fn() },
-}));
 vi.mock("@/server/features/rank-tracking/services/scheduledRankChecks", () => ({
   runScheduledRankChecks: vi.fn(),
 }));
@@ -100,8 +90,12 @@ vi.mock("@/server/workflows/WeeklyReportWorkflow", () => ({
 vi.mock("@/server/features/onboarding/RetainedOnboardingChatAgent", () => ({
   OnboardingChatAgent: vi.fn(),
 }));
-vi.mock("@/server/features/sam/SamChatAgent", () => ({
-  SamChatAgent: vi.fn(),
+vi.mock("@/server/account-deletion/RetiredChatStorage", () => ({
+  RetiredChatStorage: vi.fn(),
+}));
+vi.mock("@/server/features/agent/AgentTurn", () => ({ AgentTurn: vi.fn() }));
+vi.mock("@/server/workflows/SearchNotificationsWorkflow", () => ({
+  SearchNotificationsWorkflow: vi.fn(),
 }));
 
 const ctx: ExecutionContext = {

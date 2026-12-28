@@ -15,6 +15,7 @@ import {
 } from "./alchemy.env.ts";
 import { unstable_readConfig } from "wrangler";
 import { z } from "zod";
+import { CLORO_SCHEDULED_CONCURRENCY } from "../../src/server/lib/cloro/queueLimits.ts";
 import {
   AUDIT_SECRET_NAMES,
   inheritedSecretBindings,
@@ -27,14 +28,14 @@ import {
   emailAccessGate,
   HOSTED_PROD_STAGE,
   readWorkersSubdomain,
+  resolveAuthUrl,
   requireAllowedEmails,
   workerName,
 } from "./alchemy.access.ts";
 
 // Preview hostnames are `open-seo-<stage>.<WORKERS_SUBDOMAIN>` — the naming
 // lives in alchemy.access.ts, shared with the Access wildcard the security
-// boundary depends on. The shell copy in .github/workflows/pr-preview.yml
-// must be kept in sync by hand.
+// boundary depends on.
 
 // Alchemy v2 stack for SaaS deployments — previews, prod, and Cloudflare
 // self-hosting. Stage semantics, security model, and credentials are
@@ -289,32 +290,7 @@ export default Alchemy.Stack(
     }
     const workersSubdomain = yield* readWorkersSubdomain({ required: false });
 
-    // Auth needs an absolute BETTER_AUTH_URL. Prod sets it explicitly;
-    // previews always derive it from the deterministic worker name — a wrong
-    // WORKERS_SUBDOMAIN surfaces in CI's post-deploy Access verify step.
-    let authUrl: string;
-    if (prod) {
-      authUrl = yield* optionalVar("BETTER_AUTH_URL");
-      if (!authUrl) {
-        return yield* Effect.die(
-          new Error(
-            "Set BETTER_AUTH_URL (https://app.openseo.so) in the production workflow.",
-          ),
-        );
-      }
-    } else if (workersSubdomain) {
-      authUrl = `https://${workerName(stage)}.${workersSubdomain}`;
-    } else if (authMode === "hosted") {
-      return yield* Effect.die(
-        new Error(
-          "Hosted previews derive BETTER_AUTH_URL from WORKERS_SUBDOMAIN — set it to the account's full workers.dev subdomain (shown under Workers & Pages).",
-        ),
-      );
-    } else {
-      // local_noauth / cloudflare_access never read BETTER_AUTH_URL —
-      // src/lib/auth.ts uses a placeholder baseURL off the hosted path.
-      authUrl = "";
-    }
+    const authUrl = yield* resolveAuthUrl(stage, authMode, workersSubdomain);
 
     const access =
       stage === "selfhost"
@@ -405,6 +381,13 @@ export default Alchemy.Stack(
       yield* auditWorker.bind("hyperdrive", hyperdriveBinding(hyperdriveId));
     }
 
+    const queues: { SCHEDULED_CLORO?: Cloudflare.Queues.Queue } = prod
+      ? {
+          SCHEDULED_CLORO: yield* Cloudflare.Queues.Queue("scheduled-cloro", {
+            name: "open-seo-scheduled-cloro",
+          }).pipe(Alchemy.RemovalPolicy.retain(prod)),
+        }
+      : {};
     const app = yield* Cloudflare.Worker("open-seo", {
       name: workerName(stage),
       // Self-host retains the dashboard-added custom domain and its legacy
@@ -452,6 +435,7 @@ export default Alchemy.Stack(
       crons: wrangler.triggers.crons,
       env: {
         ...resources,
+        ...queues,
         ...dataEnv,
         AUTH_MODE: authMode,
         DATABASE_PROVIDER: databaseProvider || "d1",
@@ -478,10 +462,41 @@ export default Alchemy.Stack(
           simple: { limit: 5000, period: 60 },
         }),
 
-        // Durable Objects (the chat agents; the audit scratchpad lives
-        // privately in the open-seo-audit worker). Alchemy backs new DO
-        // classes with SQLite storage; wrangler.jsonc's `migrations` only
-        // apply to the wrangler/workerd surfaces.
+        // Throttle for password sign-in and the reset and verification
+        // emails, per IP and per email address (see
+        // src/server/auth/auth-rate-limit.ts). Generous enough that no real
+        // person or shared office IP hits it.
+        AUTH_RATE_LIMIT: Cloudflare.RateLimit("AUTH_RATE_LIMIT", {
+          namespaceId: 1002,
+          simple: { limit: 20, period: 60 },
+        }),
+
+        // Per-organization throttle on saving keywords (see
+        // src/server/features/keywords/services/research/saved-keywords.ts).
+        // One call per 50 keywords: 60 a minute is 3,000 keywords a minute.
+        SAVE_KEYWORDS_RATE_LIMIT: Cloudflare.RateLimit(
+          "SAVE_KEYWORDS_RATE_LIMIT",
+          { namespaceId: 1003, simple: { limit: 60, period: 60 } },
+        ),
+
+        // Per-IP throttle on the reports browsers post about the report-only
+        // Content-Security-Policy (see src/server/lib/csp.ts). A page that
+        // trips the policy sends a handful at once.
+        CSP_REPORT_RATE_LIMIT: Cloudflare.RateLimit("CSP_REPORT_RATE_LIMIT", {
+          namespaceId: 1004,
+          simple: { limit: 30, period: 60 },
+        }),
+
+        // Per-link throttle on embed links' widget calls (see
+        // src/server/features/embeds/embedRoutes.ts). A page load makes a few;
+        // this bounds the Search Console calls one public link can make.
+        EMBED_RATE_LIMIT: Cloudflare.RateLimit("EMBED_RATE_LIMIT", {
+          namespaceId: 1005,
+          simple: { limit: 60, period: 60 },
+        }),
+
+        // Preserve the legacy transcript binding for erasure. The audit
+        // scratchpad lives privately in the open-seo-audit worker.
         ...Object.fromEntries(
           wrangler.durable_objects.bindings.map((binding) => [
             binding.name,
@@ -529,6 +544,20 @@ export default Alchemy.Stack(
 
     if (prod) {
       yield* app.bind("hyperdrive", hyperdriveBinding(hyperdriveId));
+    }
+    if (queues.SCHEDULED_CLORO) {
+      // One message occupies a consumer until its Cloro task is terminal.
+      // Manual and scheduled rank checks share this pool with scheduled AI.
+      yield* Cloudflare.Queues.Consumer("scheduled-cloro-consumer", {
+        queueId: queues.SCHEDULED_CLORO.queueId,
+        scriptName: app.workerName,
+        settings: {
+          batchSize: 1,
+          maxConcurrency: CLORO_SCHEDULED_CONCURRENCY,
+          maxRetries: 10,
+          retryDelay: 60,
+        },
+      });
     }
 
     return { url: app.url.as<string>() };

@@ -1,3 +1,4 @@
+import { canWorkInProjects } from "@/lib/org-permissions";
 import { AuthRepository } from "@/server/auth/repositories/AuthRepository";
 import { ProjectService } from "@/server/features/projects/services/ProjectService";
 import { mcpResponse } from "@/server/mcp/formatters";
@@ -49,18 +50,20 @@ async function listVisibleProjects(auth: Omit<ToolContext["auth"], "baseUrl">) {
 
   const memberships = await AuthRepository.listMembershipsForUser(auth.userId);
   const byOrg = await Promise.all(
-    memberships.map(async (membership) => {
-      const projects = await ProjectService.listProjects({
-        organizationId: membership.organizationId,
-        userId: auth.userId,
-        role: membership.role,
-      });
-      return projects.map((project) => ({
-        ...project,
-        organization: membership.organizationName,
-        organizationId: membership.organizationId,
-      }));
-    }),
+    memberships
+      .filter(({ role }) => canWorkInProjects(role))
+      .map(async (membership) => {
+        const projects = await ProjectService.listProjects({
+          organizationId: membership.organizationId,
+          userId: auth.userId,
+          role: membership.role,
+        });
+        return projects.map((project) => ({
+          ...project,
+          organization: membership.organizationName,
+          organizationId: membership.organizationId,
+        }));
+      }),
   );
   return byOrg.flat();
 }

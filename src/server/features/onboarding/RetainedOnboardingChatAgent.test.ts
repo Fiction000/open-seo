@@ -31,22 +31,13 @@ it("returns a generic 410 without touching stored conversation state", async () 
   expect(await response.text()).not.toContain("session-secret");
 });
 
-it("keeps routing restricted to the SAM lobby", () => {
+it("does not route requests to either retired chat namespace", () => {
   const server = readFileSync(
     new URL("../../../server.ts", import.meta.url),
     "utf8",
   );
-  const authorizer = server.match(
-    /function authorizeChatAgent\([\s\S]*?\n}\n/,
-  )?.[0];
-  const router = server.match(
-    /async function routeChatAgents\([\s\S]*?\n}\n/,
-  )?.[0];
-
-  expect(authorizer).toContain('lobby.className === "SAM_CHAT"');
-  expect(authorizer).toContain('new Response("Forbidden", { status: 403 })');
-  expect(router).toContain("onBeforeConnect:");
-  expect(router).toContain("onBeforeRequest:");
+  expect(server).not.toContain("routeAgentRequest");
+  expect(server).toContain("RetiredChatStorage as SamChatAgent");
 });
 
 it("retains the legacy binding and never schedules its class deletion", () => {

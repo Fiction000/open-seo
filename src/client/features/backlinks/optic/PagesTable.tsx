@@ -1,16 +1,15 @@
-import { CopyIcon } from "@phosphor-icons/react";
 import {
-  copyLines,
   DataGrid,
   type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
 import type { TopPageRow } from "../backlinksPageTypes";
 import { Authority, Count, PageText } from "./cells";
-import { AUTHORITY_HELP, OpenLink } from "./shared";
+import { AUTHORITY_HELP, PageActions } from "./shared";
 
 /** Top pages: the pages on the looked-up site that earn the most links. */
 export function PagesTable({
+  loading,
   rows,
   targetHost,
   sort,
@@ -18,6 +17,7 @@ export function PagesTable({
 }: {
   rows: TopPageRow[];
   targetHost: string;
+  loading?: boolean;
   sort: GridSort;
   onSort: (field: string) => void;
 }) {
@@ -49,7 +49,6 @@ export function PagesTable({
       width: "148px",
       align: "end",
       sortable: true,
-      hideBelow: 480,
       cell: (row) => <Count value={row.referringDomains} />,
     },
     {
@@ -59,7 +58,6 @@ export function PagesTable({
       width: "136px",
       align: "end",
       sortable: true,
-      hideBelow: 560,
       cell: (row) => <Authority value={row.rank} label="Page authority" />,
     },
     {
@@ -69,13 +67,15 @@ export function PagesTable({
       width: "116px",
       align: "end",
       sortable: true,
-      hideBelow: 720,
       cell: (row) => <Count value={row.brokenBacklinks} />,
     },
   ];
 
   return (
     <DataGrid
+      loading={loading ? 10 : false}
+      virtualize
+      scrollX
       actionsWidth="72px"
       label="Top pages"
       columns={columns}
@@ -83,25 +83,7 @@ export function PagesTable({
       getRowId={(row) => row.page ?? ""}
       sort={sort}
       onSort={onSort}
-      rowActions={(row) =>
-        row.page ? (
-          <>
-            <button
-              type="button"
-              className="o-btn o-btn-quiet o-sm o-icon-btn"
-              aria-label="Copy URL"
-              title="Copy URL"
-              tabIndex={-1}
-              onClick={() =>
-                void copyLines([row.page ?? ""], { one: "URL", many: "URLs" })
-              }
-            >
-              <CopyIcon aria-hidden />
-            </button>
-            <OpenLink url={row.page} label="Open this page" />
-          </>
-        ) : null
-      }
+      rowActions={(row) => (row.page ? <PageActions page={row.page} /> : null)}
     />
   );
 }

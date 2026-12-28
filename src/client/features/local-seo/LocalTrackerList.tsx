@@ -1,3 +1,7 @@
+import { useReadOnly } from "@/client/features/team/readOnly";
+import { Tool } from "@/client/navigation/items";
+import { ToolPageHead } from "@/client/navigation/ToolPageHead";
+import { localTrackersQueryOptions } from "./queries";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -13,7 +17,6 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   ConfirmAction,
   PageFrame,
-  PageHead,
   Panel,
   SectionMessage,
   Spinner,
@@ -21,11 +24,17 @@ import {
 } from "@/client/components/optic";
 import {
   deleteLocalTracker,
-  listLocalTrackers,
+  type listLocalTrackers,
 } from "@/serverFunctions/local-seo";
-import { localAreaLabel } from "@/shared/local-seo";
+import { formatNextCheck } from "@/client/features/rank-tracking/scheduleTime";
+import { localAreaLabel, localGridLocation } from "@/shared/local-seo";
+import { scheduleLabel } from "@/shared/rank-tracking";
 import { LOCAL_AREAS, localAreaOf } from "./localAreas";
-import { GridGlyph } from "./LocalParts";
+import {
+  LocalListSkipNotices,
+  ScheduledLocalChecksPausedNotice,
+} from "./LocalNotices";
+import { checkDay, GridGlyph } from "./LocalParts";
 import { useDistanceUnit } from "./useDistanceUnit";
 
 type Tracker = Awaited<ReturnType<typeof listLocalTrackers>>[number];
@@ -41,21 +50,29 @@ export function LocalTrackerList({
   projectId: string;
   onAdd: () => void;
 }) {
-  const query = useQuery({
-    queryKey: ["localSeo", projectId, "trackers"],
-    queryFn: () => listLocalTrackers({ data: { projectId } }),
-  });
+  const readOnly = useReadOnly();
+  const query = useQuery(localTrackersQueryOptions(projectId));
   const [deleteTarget, setDeleteTarget] = useState<Tracker | null>(null);
   const firstVisit = query.isSuccess && query.data.length === 0;
+  const trackers = query.data ?? [];
+  const hasScheduledCheck = trackers.some(
+    (tracker) => tracker.scheduleInterval !== "manual",
+  );
+  const creditSkips = trackers.filter(
+    (tracker) => tracker.lastSkipReason === "insufficient_credits",
+  ).length;
+  const planSkips = trackers.filter(
+    (tracker) => tracker.lastSkipReason === "plan_required",
+  ).length;
 
   return (
     <PageFrame
       head={
-        <PageHead
-          title="Local SEO"
+        <ToolPageHead
+          tool={Tool.RankTracking}
           description={DESCRIPTION}
           actions={
-            firstVisit ? null : (
+            readOnly || firstVisit ? null : (
               <button
                 type="button"
                 className="o-btn o-btn-primary"
@@ -69,10 +86,28 @@ export function LocalTrackerList({
         />
       }
     >
+      {!readOnly && (
+        <>
+          <ScheduledLocalChecksPausedNotice
+            hasScheduledCheck={hasScheduledCheck}
+          />
+          <LocalListSkipNotices
+            creditSkips={creditSkips}
+            planSkips={planSkips}
+          />
+        </>
+      )}
       {firstVisit ? (
-        <StartPanel onAdd={onAdd} />
+        readOnly ? (
+          <section className="o-panel o-thick o-cast">
+            <SectionMessage size="page" title="No tracked businesses yet" />
+          </section>
+        ) : (
+          <StartPanel onAdd={onAdd} />
+        )
       ) : (
         <section
+          key={query.isPending ? "loading" : "loaded"}
           className="o-panel o-thick o-cast"
           aria-labelledby="ls-list-title"
         >
@@ -113,7 +148,9 @@ export function LocalTrackerList({
                   key={tracker.id}
                   projectId={projectId}
                   tracker={tracker}
-                  onDelete={() => setDeleteTarget(tracker)}
+                  onDelete={
+                    readOnly ? undefined : () => setDeleteTarget(tracker)
+                  }
                 />
               ))}
             </ul>
@@ -138,10 +175,22 @@ function TrackerRow({
 }: {
   projectId: string;
   tracker: Tracker;
-  onDelete: () => void;
+  onDelete?: () => void;
 }) {
   const unit = useDistanceUnit();
   const area = localAreaOf(tracker);
+  const location = localGridLocation(tracker);
+  const coverage = localAreaLabel(tracker, unit);
+  const center = `${tracker.latitude}, ${tracker.longitude}`;
+  const identity = [
+    tracker.title,
+    tracker.gridName,
+    tracker.gridCity,
+    center,
+    coverage,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <li className="o-ls-biz">
       <Link
@@ -149,7 +198,7 @@ function TrackerRow({
         params={{ projectId, trackerId: tracker.id }}
         search={{}}
         className="o-ls-biz-link"
-        aria-label={`Open ${tracker.title}`}
+        aria-label={`Open ${identity}`}
       >
         <span className="o-ls-biz-art">
           <GridGlyph size={tracker.gridSize} />
@@ -158,23 +207,65 @@ function TrackerRow({
           <b title={tracker.title}>{tracker.title}</b>
           <small>{tracker.address ?? "No public address"}</small>
         </span>
+        <span className="o-ls-biz-main o-ls-biz-location">
+          <b>
+            <MapPinIcon aria-hidden />
+            {tracker.gridName ?? location}
+          </b>
+          {tracker.gridName || tracker.gridCity ? (
+            <small>{tracker.gridName ? location : center}</small>
+          ) : null}
+        </span>
         <span className="o-ls-biz-area">
           {area ? <b>{LOCAL_AREAS[area].name}</b> : null}
-          <small>{localAreaLabel(tracker, unit)}</small>
+          <small>{coverage}</small>
+        </span>
+        <span className="o-ls-biz-sched">
+          {tracker.lastSkipReason ? (
+            <>
+              <span
+                className="o-ls-biz-skip"
+                title={
+                  tracker.lastSkipReason === "plan_required"
+                    ? "The last scheduled check was skipped: scheduled checks need a paid plan"
+                    : tracker.lastSkipReason === "no_keywords"
+                      ? "The last scheduled check was skipped: no keywords tracked"
+                      : "The last scheduled check was skipped: not enough credits"
+                }
+              >
+                <WarningIcon aria-hidden />
+                Skipped
+              </span>
+              <small>{scheduleLabel(tracker.scheduleInterval)}</small>
+            </>
+          ) : (
+            <>
+              <b>{scheduleLabel(tracker.scheduleInterval)}</b>
+              {tracker.scheduleInterval !== "manual" && tracker.nextCheckAt ? (
+                <small
+                  title={`Next check ${formatNextCheck(tracker.nextCheckAt)}`}
+                >
+                  Next {checkDay(tracker.nextCheckAt)}
+                </small>
+              ) : null}
+            </>
+          )}
         </span>
         {/* Room for the delete button, which can't sit inside the link. */}
         <span aria-hidden />
         <CaretRightIcon className="o-ls-chev" aria-hidden />
       </Link>
-      <button
-        type="button"
-        className="o-btn o-btn-quiet o-sm o-icon-btn o-ls-biz-del"
-        aria-label={`Delete ${tracker.title}`}
-        title="Delete business"
-        onClick={onDelete}
-      >
-        <TrashIcon aria-hidden />
-      </button>
+      {onDelete && (
+        <button
+          type="button"
+          className="o-btn o-btn-quiet o-sm o-icon-btn o-ls-biz-del"
+          aria-label={`Delete grid for ${identity}`}
+          title="Delete grid"
+          onClick={onDelete}
+        >
+          <TrashIcon aria-hidden />
+        </button>
+      )}
     </li>
   );
 }
@@ -248,13 +339,14 @@ function DeleteDialog({
   onClose: () => void;
 }) {
   const queryClient = useQueryClient();
+  const unit = useDistanceUnit();
   const remove = useMutation({
     mutationFn: () =>
       deleteLocalTracker({ data: { projectId, trackerId: tracker.id } }),
     onSuccess: async ({ deleted }) => {
       if (!deleted) {
         toast.error(
-          "Wait for the current check to finish, then delete this business.",
+          "Wait for the current check to finish, then delete this grid.",
         );
         return;
       }
@@ -267,18 +359,26 @@ function DeleteDialog({
         queryKey: ["localSeo", projectId, "trackers"],
       });
       onClose();
-      toast.success("Business deleted");
+      toast.success("Grid deleted");
     },
   });
   return (
     <ConfirmAction
-      title={`Delete ${tracker.title}?`}
-      confirmLabel="Delete business"
+      title={`Delete ${tracker.gridName ? `“${tracker.gridName}”` : "this grid"} for ${tracker.title}?`}
+      confirmLabel="Delete grid"
       pending={remove.isPending}
       onClose={onClose}
       onConfirm={() => remove.mutate()}
     >
-      Its keywords and ranking history are deleted too. This can't be undone.
+      <p>
+        <b>{localGridLocation(tracker)}</b> · {localAreaLabel(tracker, unit)}
+      </p>
+      {tracker.gridCity && (
+        <p>
+          Google Maps · {tracker.latitude}, {tracker.longitude}
+        </p>
+      )}
+      <p>This permanently deletes the grid’s keywords and ranking history.</p>
     </ConfirmAction>
   );
 }

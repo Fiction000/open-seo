@@ -78,7 +78,7 @@ beforeAll(async () => {
     .join("\n");
   await client.executeMultiple(`PRAGMA foreign_keys=ON;
     CREATE TABLE organization (id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, logo TEXT, created_at INTEGER NOT NULL, metadata TEXT);
-    CREATE TABLE projects (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, name TEXT NOT NULL, brand_name TEXT, domain TEXT, location_code INTEGER NOT NULL DEFAULT 2840, language_code TEXT NOT NULL DEFAULT 'en', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, archived_at TEXT, ai_research_keywords TEXT, indexnow_key TEXT);
+    CREATE TABLE projects (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, name TEXT NOT NULL, brand_name TEXT, domain TEXT, location_code INTEGER NOT NULL DEFAULT 2840, language_code TEXT NOT NULL DEFAULT 'en', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, archived_at TEXT, ai_research_keywords TEXT, indexnow_key TEXT, analytics_provider TEXT);
     CREATE TABLE user (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, email_verified INTEGER NOT NULL DEFAULT 0, image TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
     CREATE TABLE member (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, user_id TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'member', created_at INTEGER NOT NULL);
     CREATE TRIGGER no_user_write BEFORE INSERT ON user BEGIN SELECT RAISE(ABORT, 'user writes forbidden'); END;
@@ -91,6 +91,7 @@ beforeAll(async () => {
     CREATE TABLE saved_keyword_tags (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, name TEXT NOT NULL, normalized_name TEXT NOT NULL, color TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(project_id, normalized_name));
     CREATE TABLE saved_keyword_tag_assignments (saved_keyword_id TEXT NOT NULL REFERENCES saved_keywords(id) ON DELETE CASCADE, tag_id TEXT NOT NULL REFERENCES saved_keyword_tags(id) ON DELETE CASCADE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(saved_keyword_id, tag_id));
     CREATE TABLE keyword_metrics (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, keyword TEXT NOT NULL, location_code INTEGER NOT NULL, language_code TEXT NOT NULL DEFAULT 'en', search_volume INTEGER, cpc REAL, competition REAL, keyword_difficulty INTEGER, intent TEXT, monthly_searches TEXT, fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(project_id, keyword, location_code, language_code));
+    CREATE TABLE rank_check_runs (config_id TEXT NOT NULL, project_id TEXT NOT NULL, status TEXT NOT NULL);
     CREATE TABLE rank_tracking_configs (id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE, domain TEXT NOT NULL, location_code INTEGER NOT NULL DEFAULT 2840, language_code TEXT NOT NULL DEFAULT 'en', devices TEXT NOT NULL DEFAULT 'both', serp_depth INTEGER NOT NULL DEFAULT 10, schedule_interval TEXT NOT NULL DEFAULT 'weekly', location_name TEXT, is_active INTEGER NOT NULL DEFAULT 1, last_checked_at TEXT, next_check_at TEXT, last_skip_reason TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     ${contextMigration}`);
   const pair = await generateKeyPair("RS256");
